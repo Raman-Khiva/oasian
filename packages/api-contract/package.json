@@ -1,0 +1,34 @@
+{
+  "name": "@oasian/api-contract",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenAPI 3.1 contract for the Oasian HTTP API",
+  "license": "MIT",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openapi.json": "./openapi.json",
+    "./package.json": "./package.json"
+    ,
+    "./generated/zod" : "./src/generated/api.zod.ts",
+    "./generated/types" : "./src/generated/types.ts"
+
+  },
+  "scripts": {
+    "build": "node ./scripts/build-openapi.mjs",
+    "generate": "orval && openapi-typescript openapi.json -o ./src/generated/types.ts",
+    "typecheck": "tsc --noEmit",
+    "validate": "node ./scripts/validate-openapi.mjs",
+    "lint": "echo \"No lint configured\""
+  },
+  "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
+    "openapi-typescript": "^7.13.0",
+    "orval": "^8.45.0",
+    "typescript": "^5",
+    "zod": "^4.6.7"
+  },
+  "packageManager": "pnpm@10.33.4"
+}

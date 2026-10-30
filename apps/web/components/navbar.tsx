@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
-import { Sparkles, Briefcase, User, Menu, X, FileText } from "lucide-react"
+import { Briefcase, User, Menu, X, FileText } from "lucide-react"
 import { SignInButton, SignUpButton, UserButton, Show } from "@clerk/nextjs"
 
 export function Navbar() {
@@ -15,7 +15,7 @@ export function Navbar() {
     {
       name: "Resume Analyser",
       href: "/resume",
-      icon: Sparkles
+      icon: FileText
     },
     {
       name: "Find Jobs",
@@ -70,7 +70,7 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           <Link href="/resume">
             <Button className="gap-2 bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-md shadow-blue-500/20 hover:from-blue-700 hover:to-violet-700">
-              <Sparkles className="h-4 w-4" />
+              <FileText className="h-4 w-4" />
               Analyze Resume
             </Button>
           </Link>

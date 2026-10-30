@@ -17,7 +17,6 @@ import {
   Plus,
   Check,
   X,
-  Sparkles,
   ExternalLink,
   Award,
   BookOpen,
@@ -26,9 +25,9 @@ import {
   Users,
   User,
   Building2,
-  Zap,
   Printer,
-  FileText
+  FileText,
+  RefreshCw
 } from "lucide-react"
 import {
   getStoredProfile,
@@ -784,7 +783,7 @@ export default function ProfilePage() {
         <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-              <Sparkles className="h-3.5 w-3.5" />
+              <RefreshCw className="h-3.5 w-3.5" />
             </span>
             <div className="text-muted-foreground">
               <span className="font-semibold text-foreground">Live Profile Resume:</span>{" "}
@@ -809,7 +808,6 @@ export default function ProfilePage() {
               onClick={handleAnalyzeProfileAsResume}
               className="h-8 gap-1.5 text-xs border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100/70 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
             >
-              <Zap className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
               AI Resume Score
             </Button>
             <Link href="/resume">
@@ -1369,7 +1367,7 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <Code2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Skills
                     </h2>

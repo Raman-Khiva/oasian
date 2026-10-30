@@ -30,14 +30,11 @@ import {
   Briefcase,
   RefreshCw,
   Check,
-  Zap,
   Printer,
   FileCheck,
-  Sparkles,
   ShieldCheck,
   Target,
   Wand2,
-  Cpu,
   ChevronRight,
   ClipboardPaste,
   Code,
@@ -576,16 +573,6 @@ export default function ResumePage() {
         <div className="container mx-auto px-4 md:px-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-xs font-semibold text-blue-700">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  ATS Scanner & Diagnostic Engine
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  <Cpu className="h-3.5 w-3.5 text-emerald-600" />
-                  Groq SDK • {modelName}
-                </span>
-              </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
                 Resume Analyser
               </h1>
@@ -719,7 +706,6 @@ export default function ResumePage() {
                     disabled={isScanning || !rawText.trim()}
                     className="bg-blue-600 hover:bg-blue-700 text-white gap-2 text-xs"
                   >
-                    <Zap className="h-3.5 w-3.5" />
                     Analyze Text with Groq AI
                   </Button>
                 </div>
@@ -808,7 +794,7 @@ export default function ResumePage() {
             <section className="rounded-2xl border border-blue-200 bg-blue-50/90 p-8 text-center shadow-sm">
               <div className="flex flex-col items-center justify-center space-y-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md">
-                  <Sparkles className="h-6 w-6 animate-spin" style={{ animationDuration: "2s" }} />
+                  <RefreshCw className="h-6 w-6 animate-spin" style={{ animationDuration: "2s" }} />
                 </div>
                 <div>
                   <div className="flex items-center justify-center gap-2">
@@ -1080,7 +1066,7 @@ export default function ResumePage() {
                       onClick={handleApplyAllImprovements}
                       className="bg-purple-600 hover:bg-purple-700 text-white text-xs h-8 gap-1.5 shadow-xs"
                     >
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <Wand2 className="h-3.5 w-3.5" />
                       Apply All AI Improvements
                     </Button>
                   </div>

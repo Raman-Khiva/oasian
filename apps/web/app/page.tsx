@@ -2,17 +2,12 @@ import Link from "next/link"
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
 import { Button } from "@workspace/ui/components/button"
-import { 
-  Sparkles, 
-  FileText, 
-  Briefcase, 
-  RefreshCw, 
-  TrendingUp, 
-  CheckCircle2, 
-  Zap, 
+import {
+  Briefcase,
+  RefreshCw,
+  TrendingUp,
+  Layers,
   ArrowRight,
-  ShieldCheck,
-  Award
 } from "lucide-react"
 
 export default function Page() {
@@ -27,7 +22,6 @@ export default function Page() {
           <div className="container mx-auto px-4 md:px-8">
             <div className="text-center max-w-3xl mx-auto space-y-3 mb-16">
               <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-3.5 py-1 text-xs font-bold text-blue-600 dark:text-blue-400">
-                <Sparkles className="h-3.5 w-3.5" />
                 Next-Gen Career Launchpad
               </div>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
@@ -42,7 +36,7 @@ export default function Page() {
               {/* Feature 1 */}
               <div className="rounded-2xl border bg-card p-6 shadow-xs hover:border-blue-400 transition-all hover:shadow-md flex flex-col justify-between">
                 <div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 dark:text-blue-400 mb-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-blue-800 dark:text-blue-300 mb-4">
                     <TrendingUp className="h-6 w-6" />
                   </div>
                   <h3 className="font-bold text-lg">AI Resume Analyser</h3>
@@ -60,8 +54,8 @@ export default function Page() {
               {/* Feature 2 */}
               <div className="rounded-2xl border bg-card p-6 shadow-xs hover:border-blue-400 transition-all hover:shadow-md flex flex-col justify-between">
                 <div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 dark:bg-violet-950 text-violet-600 dark:text-violet-400 mb-4">
-                    <Zap className="h-6 w-6" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-blue-800 dark:text-blue-300 mb-4">
+                    <Layers className="h-6 w-6" />
                   </div>
                   <h3 className="font-bold text-lg">1-Click Builder & v2</h3>
                   <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
@@ -78,7 +72,7 @@ export default function Page() {
               {/* Feature 3 */}
               <div className="rounded-2xl border bg-card p-6 shadow-xs hover:border-blue-400 transition-all hover:shadow-md flex flex-col justify-between">
                 <div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 mb-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-blue-800 dark:text-blue-300 mb-4">
                     <RefreshCw className="h-6 w-6" />
                   </div>
                   <h3 className="font-bold text-lg">Profile Auto-Sync</h3>
@@ -96,7 +90,7 @@ export default function Page() {
               {/* Feature 4 */}
               <div className="rounded-2xl border bg-card p-6 shadow-xs hover:border-blue-400 transition-all hover:shadow-md flex flex-col justify-between">
                 <div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 mb-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-blue-800 dark:text-blue-300 mb-4">
                     <Briefcase className="h-6 w-6" />
                   </div>
                   <h3 className="font-bold text-lg">Smart Job Matches</h3>

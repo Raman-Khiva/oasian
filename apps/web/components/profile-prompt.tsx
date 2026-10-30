@@ -11,7 +11,6 @@ import {
   ProfileData
 } from "@/lib/storage"
 import {
-  Sparkles,
   User,
   ArrowRight,
   X,
@@ -245,7 +244,7 @@ export function ProfilePrompt() {
 
             <div className="flex items-center gap-2 mb-3">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
-                <Sparkles className="h-3 w-3 text-amber-600" />
+                <AlertCircle className="h-3 w-3 text-amber-600" />
                 Profile Incomplete ({completeness.score}%)
               </span>
             </div>
