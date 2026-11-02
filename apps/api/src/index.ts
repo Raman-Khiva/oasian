@@ -1,4 +1,5 @@
 import express, { Request, Response } from "express"
+import cors from "cors"
 import mongoose from "mongoose"
 import { logger } from "./lib/logger.js"
 import { pinoHttp } from "pino-http"
@@ -40,6 +41,7 @@ import {
 } from "@oasian/api-contract/generated/zod"
 
 const app = express()
+app.use(cors({ origin: true, credentials: true }))
 app.use(express.json({ limit: "2mb" }))
 app.use(pinoHttp({ logger }))
 
@@ -153,6 +155,30 @@ app.get("/health", (_req: Request, res: Response) => {
 })
 
 // auth routes
+
+// sync clerk user → mongo (returns mongo user id for the client)
+app.post("/v1/auth/sync", async (req: Request, res: Response) => {
+  try {
+    const clerkId = String(req.body?.clerkId || "")
+    const email = String(req.body?.email || "")
+    if (!clerkId || !email) {
+      return res.status(400).json({ error: "validation_error", message: "clerkId and email required" })
+    }
+    const doc = await User.findOneAndUpdate(
+      { clerkId },
+      {
+        clerkId,
+        email,
+        name: req.body?.name ?? null,
+        imageUrl: req.body?.imageUrl ?? null,
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    ).lean()
+    return res.status(200).json(mapUser(doc))
+  } catch (err: any) {
+    return res.status(500).json({ error: "internal_error", message: err?.message || "Internal error" })
+  }
+})
 
 // get me route
 app.get("/v1/me", requireUserId, async (req: Request, res: Response) => {

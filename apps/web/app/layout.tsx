@@ -4,6 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs"
 
 import "@workspace/ui/globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { StoreProvider } from "@/store/provider"
 import { UserSync } from "@/components/user-sync"
 import { ProfilePrompt } from "@/components/profile-prompt"
 import { cn } from "@workspace/ui/lib/utils"
@@ -37,13 +38,15 @@ export default function RootLayout({
       )}
       style={{ colorScheme: "light" }}
     >
-      <body className="bg-white text-slate-900">
+      <body className="bg-background text-foreground">
         <ClerkProvider>
-          <ThemeProvider>
-            <UserSync />
-            <ProfilePrompt />
-            {children}
-          </ThemeProvider>
+          <StoreProvider>
+            <ThemeProvider>
+              <UserSync />
+              <ProfilePrompt />
+              {children}
+            </ThemeProvider>
+          </StoreProvider>
         </ClerkProvider>
       </body>
     </html>

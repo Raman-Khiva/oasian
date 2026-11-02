@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Navbar } from "@/components/navbar"
@@ -43,6 +43,9 @@ import {
   ProfileAccomplishment,
   ProfileSkillItem
 } from "@/lib/storage"
+import { useAppSelector } from "@/store/hooks"
+import { useGetProfileQuery, useUpsertProfileMutation } from "@/features/profile/profile.api"
+import { mapApiProfile, toApiProfileBody } from "@/lib/api-mappers"
 
 function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -63,6 +66,34 @@ function LinkedinIcon(props: React.SVGProps<SVGSVGElement>) {
   )
 }
 
+function InlineEditPanel({
+  title,
+  onClose,
+  children,
+}: {
+  title: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div className="mt-4 mb-2 rounded-xl border border-primary/20 bg-secondary/80 p-4 sm:p-5 shadow-xs animate-in fade-in slide-in-from-top-1 duration-200 print:hidden">
+      <div className="mb-3 flex items-center justify-between gap-3 border-b border-border pb-2.5">
+        <h3 className="text-sm font-bold text-foreground">{title}</h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close editor"
+          className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+
 type ModalType =
   | "header"
   | "personal"
@@ -78,6 +109,9 @@ type ModalType =
 
 export default function ProfilePage() {
   const router = useRouter()
+  const userId = useAppSelector((s) => s.auth.userId)
+  const { data: apiProfile } = useGetProfileQuery(undefined, { skip: !userId })
+  const [upsertProfile] = useUpsertProfileMutation()
   const [profile, setProfile] = useState<ProfileData>(getStoredProfile())
   const [resumeVersionName, setResumeVersionName] = useState<string>("v1 - Original")
   const [syncToast, setSyncToast] = useState<{ message: string; type?: "success" | "info" } | null>(null)
@@ -85,6 +119,15 @@ export default function ProfilePage() {
   // Modal states
   const [activeModal, setActiveModal] = useState<ModalType>(null)
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
+  const inlineEditorRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!activeModal) return
+    const t = window.setTimeout(() => {
+      inlineEditorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+    }, 50)
+    return () => window.clearTimeout(t)
+  }, [activeModal, editingIndex])
 
   // Delete confirmation modal state
   const [deleteConfirm, setDeleteConfirm] = useState<{
@@ -183,6 +226,16 @@ export default function ProfilePage() {
     level: "Intermediate"
   })
 
+  useEffect(() => {
+    if (!apiProfile) return
+    const mapped = mapApiProfile(apiProfile)
+    setProfile((prev) => {
+      const merged = { ...prev, ...mapped, personal: { ...prev.personal, ...mapped.personal } }
+      saveStoredProfile(merged)
+      return merged
+    })
+  }, [apiProfile])
+
   // Hydrate on mount & listen for sync events
   useEffect(() => {
     const loaded = getStoredProfile()
@@ -192,36 +245,7 @@ export default function ProfilePage() {
       setResumeVersionName(storedResume.versionName)
     }
 
-    // Attempt to load profile from Neon DB if logged in
-    fetch("/api/profile")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.profile) {
-          const dbProf = data.profile
-          setProfile((prev) => {
-            const merged: ProfileData = {
-              ...prev,
-              name: dbProf.name || prev.name,
-              title: dbProf.title || prev.title,
-              location: dbProf.location || prev.location,
-              company: dbProf.company || prev.company,
-              about: dbProf.about || prev.about,
-              personal: {
-                ...prev.personal,
-                email: dbProf.email || prev.personal?.email || "",
-                phone: dbProf.phone || prev.personal?.phone || "",
-                portfolio: dbProf.portfolio || prev.personal?.portfolio || "",
-              },
-              skills: Array.isArray(dbProf.skills) && dbProf.skills.length > 0 ? dbProf.skills.join(", ") : prev.skills,
-              experience: Array.isArray(dbProf.experience) && dbProf.experience.length > 0 ? dbProf.experience : prev.experience,
-              education: Array.isArray(dbProf.education) && dbProf.education.length > 0 ? dbProf.education : prev.education,
-            }
-            saveStoredProfile(merged)
-            return merged
-          })
-        }
-      })
-      .catch(() => {})
+
 
     const handleProfileUpdate = () => {
       const updated = getStoredProfile()
@@ -335,8 +359,8 @@ export default function ProfilePage() {
       barColor = "bg-emerald-500"
     } else if (clampedScore >= 50) {
       strengthLabel = "Intermediate"
-      strengthColor = "text-blue-600 dark:text-blue-400"
-      barColor = "bg-blue-600"
+      strengthColor = "text-primary dark:text-brand-accent"
+      barColor = "bg-primary"
     }
 
     return {
@@ -356,14 +380,11 @@ export default function ProfilePage() {
   const commitProfile = (updated: ProfileData, toastMsg: string) => {
     setProfile(updated)
     saveStoredProfile(updated)
-    // Persist to Neon PostgreSQL via /api/profile
-    fetch("/api/profile", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updated),
-    }).catch((err) => {
-      console.warn("[ProfilePage] DB sync warning:", err)
-    })
+    if (userId) {
+      upsertProfile(toApiProfileBody(updated, userId)).catch((err) => {
+        console.warn("[ProfilePage] API sync warning:", err)
+      })
+    }
     showToast(toastMsg)
     closeModal()
   }
@@ -742,11 +763,9 @@ export default function ProfilePage() {
 
     setProfile(updated)
     saveStoredProfile(updated)
-    fetch("/api/profile", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updated),
-    }).catch(() => {})
+    if (userId) {
+      upsertProfile(toApiProfileBody(updated, userId)).catch(() => {})
+    }
     setDeleteConfirm(null)
     showToast("Entry removed successfully")
   }
@@ -765,29 +784,29 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-slate-50/60 dark:bg-zinc-950 text-foreground print:bg-white print:text-black">
+    <div className="flex min-h-svh flex-col bg-secondary/60 dark:bg-background text-foreground print:bg-card print:text-black">
       <div className="print:hidden">
         <Navbar />
       </div>
 
       {/* Floating Toast Notification */}
       {syncToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 px-4 py-3 text-xs font-semibold text-white dark:text-slate-900 shadow-2xl border border-border animate-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl bg-foreground dark:bg-secondary px-4 py-3 text-xs font-semibold text-white dark:text-foreground shadow-2xl border border-border animate-in slide-in-from-bottom-3 duration-200">
           <Check className="h-4 w-4 text-emerald-400 dark:text-emerald-600" />
           {syncToast.message}
         </div>
       )}
 
       {/* Top Banner: Resume Engine Auto-Sync & Action Bar (Internshala / Oasian integration) */}
-      <div className="border-b bg-white dark:bg-zinc-900/80 px-4 py-2.5 shadow-xs sm:px-6 lg:px-8 print:hidden">
+      <div className="border-b bg-card dark:bg-card px-4 py-2.5 shadow-xs sm:px-6 lg:px-8 print:hidden">
         <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary dark:bg-secondary0/20 dark:text-brand-accent">
               <RefreshCw className="h-3.5 w-3.5" />
             </span>
             <div className="text-muted-foreground">
               <span className="font-semibold text-foreground">Live Profile Resume:</span>{" "}
-              Syncs with <span className="font-medium text-blue-600 dark:text-blue-400">{profile.syncedWithResumeId || resumeVersionName}</span>
+              Syncs with <span className="font-medium text-primary dark:text-brand-accent">{profile.syncedWithResumeId || resumeVersionName}</span>
               {profile.lastSyncedAt && ` • Updated at ${profile.lastSyncedAt}`}
             </div>
           </div>
@@ -806,14 +825,14 @@ export default function ProfilePage() {
               variant="outline"
               size="sm"
               onClick={handleAnalyzeProfileAsResume}
-              className="h-8 gap-1.5 text-xs border-blue-200 bg-blue-50/50 text-blue-700 hover:bg-blue-100/70 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+              className="h-8 gap-1.5 text-xs border-border bg-secondary/70 text-primary hover:bg-secondary dark:border-primary/30 dark:bg-primary/10 dark:text-brand-accent"
             >
               AI Resume Score
             </Button>
             <Link href="/resume">
               <Button
                 size="sm"
-                className="h-8 gap-1.5 text-xs bg-blue-600 text-white hover:bg-blue-700 shadow-xs"
+                className="h-8 gap-1.5 text-xs bg-primary text-white hover:bg-primary-hover shadow-xs"
               >
                 <FileText className="h-3.5 w-3.5" />
                 Open Resume Builder
@@ -827,11 +846,11 @@ export default function ProfilePage() {
         <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           
           {/* Section 1: Internshala Profile Completeness Bar */}
-          <div className="mb-6 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/80 via-indigo-50/50 to-background p-5 shadow-xs dark:border-blue-900/40 dark:from-blue-950/20 dark:via-zinc-900 dark:to-zinc-900 print:hidden">
+          <div className="mb-6 rounded-2xl border border-border bg-gradient-to-r from-secondary via-surface-secondary to-background p-5 shadow-xs dark:border-primary/30 dark:from-primary/10 dark:via-card dark:to-card print:hidden">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[10px] font-black text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-black text-white">
                     %
                   </span>
                   <h3 className="text-sm font-bold tracking-tight text-foreground sm:text-base">
@@ -866,7 +885,7 @@ export default function ProfilePage() {
                         else if (step.actionModal === "skill") openSkillModal()
                         else if (step.actionModal === "personal") openPersonalModal()
                       }}
-                      className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white/90 px-3 py-1 text-xs font-semibold text-blue-700 shadow-2xs hover:bg-blue-50 transition-colors dark:border-blue-800 dark:bg-zinc-800 dark:text-blue-300"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-semibold text-primary shadow-2xs hover:bg-secondary transition-colors dark:border-primary/40 dark:bg-secondary dark:text-brand-accent"
                     >
                       <Plus className="h-3 w-3" />
                       Add {step.name}
@@ -877,7 +896,7 @@ export default function ProfilePage() {
             </div>
 
             {/* Visual Progress Track */}
-            <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-zinc-800">
+            <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-secondary dark:bg-secondary">
               <div
                 className={`h-full transition-all duration-500 rounded-full ${completenessData.barColor}`}
                 style={{ width: `${completenessData.score}%` }}
@@ -886,14 +905,14 @@ export default function ProfilePage() {
           </div>
 
           {/* Section 2: Internshala Main Resume Sheet Container */}
-          <div className="rounded-2xl border border-slate-200 bg-card p-6 shadow-sm dark:border-zinc-800 sm:p-10 print:border-none print:p-0 print:shadow-none">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm dark:border-border sm:p-10 print:border-none print:p-0 print:shadow-none">
             
             {/* Header / Personal Details Card */}
             <div className="border-b pb-6 sm:pb-8">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
                 <div className="flex items-start gap-4 sm:gap-6">
                   {/* Initials Avatar */}
-                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-2xl font-bold text-white shadow-md sm:h-24 sm:w-24 sm:text-3xl">
+                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#8D192D] to-[#6C061E] text-2xl font-bold text-white shadow-md sm:h-24 sm:w-24 sm:text-3xl">
                     {profile.name && profile.name.trim() ? (
                       profile.name
                         .split(" ")
@@ -905,7 +924,7 @@ export default function ProfilePage() {
                     ) : (
                       <User className="h-10 w-10 text-white/80" />
                     )}
-                    <span className="absolute -bottom-1 -right-1 block h-4 w-4 rounded-full border-2 border-white bg-emerald-500 dark:border-zinc-900" />
+                    <span className="absolute -bottom-1 -right-1 block h-4 w-4 rounded-full border-2 border-card bg-emerald-500 dark:border-card" />
                   </div>
 
                   {/* Name & Headline */}
@@ -917,7 +936,7 @@ export default function ProfilePage() {
                       <button
                         onClick={openHeaderModal}
                         aria-label="Edit Header"
-                        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors print:hidden"
+                        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors print:hidden"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
@@ -930,7 +949,7 @@ export default function ProfilePage() {
                     {/* Contact Badges Row (Internshala Style) */}
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1.5">
-                        <Mail className="h-3.5 w-3.5 text-slate-400" />
+                        <Mail className="h-3.5 w-3.5 text-accent-muted" />
                         <span className="text-foreground/90 font-medium">
                           {profile.personal?.email || "No email added"}
                         </span>
@@ -938,14 +957,14 @@ export default function ProfilePage() {
 
                       {profile.personal?.phone && (
                         <span className="flex items-center gap-1.5">
-                          <Phone className="h-3.5 w-3.5 text-slate-400" />
+                          <Phone className="h-3.5 w-3.5 text-accent-muted" />
                           <span>{profile.personal.phone}</span>
                         </span>
                       )}
 
                       {(profile.location || profile.personal?.city) && (
                         <span className="flex items-center gap-1.5">
-                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                          <MapPin className="h-3.5 w-3.5 text-accent-muted" />
                           <span>{profile.location || profile.personal?.city}</span>
                         </span>
                       )}
@@ -961,21 +980,21 @@ export default function ProfilePage() {
                     onClick={openPersonalModal}
                     className="h-8 gap-1.5 text-xs border-border hover:bg-muted"
                   >
-                    <Edit3 className="h-3.5 w-3.5 text-blue-600" />
+                    <Edit3 className="h-3.5 w-3.5 text-primary" />
                     Edit Contact & Links
                   </Button>
                 </div>
               </div>
 
               {/* About Me / Professional Summary */}
-              <div className="mt-5 rounded-xl bg-slate-50/70 dark:bg-zinc-900/60 p-4 border border-slate-100 dark:border-zinc-800/80">
+              <div className="mt-5 rounded-xl bg-secondary/70 dark:bg-foreground/60 p-4 border border-border dark:border-border">
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     About / Professional Summary
                   </span>
                   <button
                     onClick={openHeaderModal}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 inline-flex items-center gap-1 print:hidden"
+                    className="text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent inline-flex items-center gap-1 print:hidden"
                   >
                     <Edit3 className="h-3 w-3" />
                     Edit
@@ -987,34 +1006,259 @@ export default function ProfilePage() {
                 </p>
               </div>
             </div>
+              {activeModal === "header" && (
+                      <div ref={inlineEditorRef} className="px-0">
+                      <InlineEditPanel title="Edit Basic Profile Details" onClose={closeModal}>
+              
+                          <form onSubmit={handleSaveHeader} className="space-y-4">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold">Full Name *</label>
+                              <input
+                                required
+                                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                value={headerForm.name}
+                                onChange={e => setHeaderForm({ ...headerForm, name: e.target.value })}
+                                placeholder="e.g. John Doe"
+                              />
+                            </div>
+              
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold">Professional Title / Headline *</label>
+                              <input
+                                required
+                                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                value={headerForm.title}
+                                onChange={e => setHeaderForm({ ...headerForm, title: e.target.value })}
+                                placeholder="e.g. Senior Full Stack Developer"
+                              />
+                            </div>
+              
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-semibold">Current City / Location</label>
+                                <input
+                                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                  value={headerForm.location}
+                                  onChange={e => setHeaderForm({ ...headerForm, location: e.target.value })}
+                                  placeholder="e.g. San Francisco, CA"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-semibold">Current Organization</label>
+                                <input
+                                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                  value={headerForm.company}
+                                  onChange={e => setHeaderForm({ ...headerForm, company: e.target.value })}
+                                  placeholder="e.g. TechCorp Solutions"
+                                />
+                              </div>
+                            </div>
+              
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold">About / Professional Summary</label>
+                              <textarea
+                                rows={4}
+                                className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                value={headerForm.about}
+                                onChange={e => setHeaderForm({ ...headerForm, about: e.target.value })}
+                                placeholder="Write 2-4 sentences summarizing your core strengths, experience, and goals..."
+                              />
+                            </div>
+              
+                            <div className="flex justify-end gap-2 pt-2 border-t">
+                              <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+                                Cancel
+                              </Button>
+                              <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+                                Save Changes
+                              </Button>
+                            </div>
+                          </form>
+                      </InlineEditPanel>
+                      </div>
+                    )}
 
-            {/* INTERNSHALA STANDARDIZED SECTIONS */}
-            <div className="divide-y divide-slate-200/80 dark:divide-zinc-800">
+              {activeModal === "personal" && (
+                      <div ref={inlineEditorRef} className="px-0">
+                      <InlineEditPanel title="Edit Contact & Work Links" onClose={closeModal}>
+              
+                          <form onSubmit={handleSavePersonal} className="space-y-4">
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-semibold">Email Address *</label>
+                                <input
+                                  required
+                                  type="email"
+                                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                  value={personalForm.email}
+                                  onChange={e => setPersonalForm({ ...personalForm, email: e.target.value })}
+                                  placeholder="john@example.com"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-semibold">Phone Number</label>
+                                <input
+                                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                  value={personalForm.phone}
+                                  onChange={e => setPersonalForm({ ...personalForm, phone: e.target.value })}
+                                  placeholder="+1 (555) 000-0000"
+                                />
+                              </div>
+                            </div>
+              
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold">Current City</label>
+                              <input
+                                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                value={personalForm.city}
+                                onChange={e => setPersonalForm({ ...personalForm, city: e.target.value })}
+                                placeholder="e.g. San Francisco, CA"
+                              />
+                            </div>
+              
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold">GitHub Profile URL</label>
+                              <input
+                                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                value={personalForm.github}
+                                onChange={e => setPersonalForm({ ...personalForm, github: e.target.value })}
+                                placeholder="https://github.com/username"
+                              />
+                            </div>
+              
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold">LinkedIn Profile URL</label>
+                              <input
+                                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                value={personalForm.linkedin}
+                                onChange={e => setPersonalForm({ ...personalForm, linkedin: e.target.value })}
+                                placeholder="https://linkedin.com/in/username"
+                              />
+                            </div>
+              
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-semibold">Portfolio / Personal Website</label>
+                              <input
+                                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+                                value={personalForm.portfolio}
+                                onChange={e => setPersonalForm({ ...personalForm, portfolio: e.target.value })}
+                                placeholder="https://johndoe.dev"
+                              />
+                            </div>
+              
+                            <div className="flex justify-end gap-2 pt-2 border-t">
+                              <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+                                Cancel
+                              </Button>
+                              <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+                                Save Links
+                              </Button>
+                            </div>
+                          </form>
+                      </InlineEditPanel>
+                      </div>
+                    )}
+
+
+                        {/* INTERNSHALA STANDARDIZED SECTIONS */}
+            <div className="divide-y divide-border dark:divide-border px-6 sm:px-10">
               
               {/* SECTION: ACADEMICS / EDUCATION */}
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <GraduationCap className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <GraduationCap className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Academics / Education
                     </h2>
                   </div>
                   <button
                     onClick={() => openEducationModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add education
                   </button>
                 </div>
 
+                {activeModal === "education" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title={editingIndex !== null ? "Edit Education" : "Add Education"} onClose={closeModal}>
+                      <form onSubmit={handleSaveEducation} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Degree / Program *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={educationForm.degree}
+      onChange={e => setEducationForm({ ...educationForm, degree: e.target.value })}
+      placeholder="e.g. Bachelor of Technology (B.Tech) or Senior Secondary (XII)"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">College / University / School *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={educationForm.school}
+      onChange={e => setEducationForm({ ...educationForm, school: e.target.value })}
+      placeholder="e.g. University of California, Berkeley"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Stream / Specialization</label>
+    <input
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={educationForm.stream || ""}
+      onChange={e => setEducationForm({ ...educationForm, stream: e.target.value })}
+      placeholder="e.g. Computer Science & Engineering"
+    />
+  </div>
+
+  <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Dates / Year Range *</label>
+      <input
+        required
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={educationForm.dates}
+        onChange={e => setEducationForm({ ...educationForm, dates: e.target.value })}
+        placeholder="e.g. 2019 - 2023"
+      />
+    </div>
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Performance (CGPA / %)</label>
+      <input
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={educationForm.performance || ""}
+        onChange={e => setEducationForm({ ...educationForm, performance: e.target.value })}
+        placeholder="e.g. CGPA: 8.9 / 10 or 92%"
+      />
+    </div>
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Save Education
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.education && profile.education.length > 0 ? (
                   <div className="space-y-5">
                     {profile.education.map((edu, idx) => (
                       <div
                         key={edu.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors border border-transparent hover:border-slate-200/60 dark:hover:border-zinc-800"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1">
                           <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -1024,12 +1268,12 @@ export default function ProfilePage() {
                             {edu.school} {edu.stream ? `• ${edu.stream}` : ""}
                           </p>
                           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-0.5">
-                            <span className="flex items-center gap-1 text-slate-500">
+                            <span className="flex items-center gap-1 text-muted-foreground">
                               <Calendar className="h-3 w-3" />
                               {edu.dates}
                             </span>
                             {edu.performance && (
-                              <span className="inline-flex items-center rounded-md bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+                              <span className="inline-flex items-center rounded-md bg-secondary dark:bg-primary/20 px-2 py-0.5 text-[11px] font-semibold text-primary dark:text-brand-accent">
                                 {edu.performance}
                               </span>
                             )}
@@ -1041,7 +1285,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openEducationModal(idx)}
                             aria-label="Edit education"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1057,13 +1301,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No education added yet. Adding degrees and high school marks builds recruiter confidence.
                     </p>
                     <button
                       onClick={() => openEducationModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add education
@@ -1076,44 +1320,117 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Briefcase className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <Briefcase className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Jobs / Full-Time Experience
                     </h2>
                   </div>
                   <button
                     onClick={() => openJobModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add job
                   </button>
                 </div>
 
+                {activeModal === "job" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title={editingIndex !== null ? "Edit Job" : "Add Job"} onClose={closeModal}>
+                      <form onSubmit={handleSaveJob} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Profile / Role *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={jobForm.role}
+      onChange={e => setJobForm({ ...jobForm, role: e.target.value })}
+      placeholder="e.g. Senior Software Engineer"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Organization / Company *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={jobForm.company}
+      onChange={e => setJobForm({ ...jobForm, company: e.target.value })}
+      placeholder="e.g. TechCorp Solutions"
+    />
+  </div>
+
+  <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Location / Work Mode</label>
+      <input
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={jobForm.location || ""}
+        onChange={e => setJobForm({ ...jobForm, location: e.target.value })}
+        placeholder="e.g. San Francisco, CA (Hybrid)"
+      />
+    </div>
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Dates / Tenure *</label>
+      <input
+        required
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={jobForm.dates}
+        onChange={e => setJobForm({ ...jobForm, dates: e.target.value })}
+        placeholder="e.g. Jan 2022 - Present"
+      />
+    </div>
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Work Description / Responsibilities</label>
+    <textarea
+      rows={4}
+      className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={jobForm.description}
+      onChange={e => setJobForm({ ...jobForm, description: e.target.value })}
+      placeholder="Summarize key contributions, tech stack used, metrics improved..."
+    />
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Save Job
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.experience && profile.experience.length > 0 ? (
                   <div className="space-y-6">
                     {profile.experience.map((job, idx) => (
                       <div
                         key={job.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors border border-transparent hover:border-slate-200/60 dark:hover:border-zinc-800"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1.5 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="text-sm sm:text-base font-bold text-foreground">
                               {job.role}
                             </h3>
-                            <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                            <span className="text-xs font-medium text-primary dark:text-brand-accent">
                               @{job.company}
                             </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1 text-slate-500">
+                            <span className="flex items-center gap-1 text-muted-foreground">
                               <Calendar className="h-3 w-3" />
                               {job.dates}
                             </span>
                             {job.location && (
-                              <span className="flex items-center gap-1 text-slate-500">
+                              <span className="flex items-center gap-1 text-muted-foreground">
                                 <MapPin className="h-3 w-3" />
                                 {job.location}
                               </span>
@@ -1132,7 +1449,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openJobModal(idx)}
                             aria-label="Edit job"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1148,13 +1465,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No full-time job added yet. You can add internships and projects below if you are a student or fresher.
                     </p>
                     <button
                       onClick={() => openJobModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add job
@@ -1167,47 +1484,120 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <Building2 className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Internships
                     </h2>
                   </div>
                   <button
                     onClick={() => openInternshipModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add internship
                   </button>
                 </div>
 
+                {activeModal === "internship" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title={editingIndex !== null ? "Edit Internship" : "Add Internship"} onClose={closeModal}>
+                      <form onSubmit={handleSaveInternship} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Internship Profile / Role *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={internshipForm.role}
+      onChange={e => setInternshipForm({ ...internshipForm, role: e.target.value })}
+      placeholder="e.g. Software Engineering Intern or Frontend Intern"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Organization / Company *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={internshipForm.company}
+      onChange={e => setInternshipForm({ ...internshipForm, company: e.target.value })}
+      placeholder="e.g. InnovateTech Labs"
+    />
+  </div>
+
+  <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Location / Mode</label>
+      <input
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={internshipForm.location || ""}
+        onChange={e => setInternshipForm({ ...internshipForm, location: e.target.value })}
+        placeholder="e.g. Remote or Bangalore"
+      />
+    </div>
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Duration / Dates *</label>
+      <input
+        required
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={internshipForm.dates}
+        onChange={e => setInternshipForm({ ...internshipForm, dates: e.target.value })}
+        placeholder="e.g. May 2023 - Jul 2023"
+      />
+    </div>
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">What did you build / learn?</label>
+    <textarea
+      rows={4}
+      className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={internshipForm.description}
+      onChange={e => setInternshipForm({ ...internshipForm, description: e.target.value })}
+      placeholder="Detail key features you shipped, tools learned, and team impact..."
+    />
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Save Internship
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.internships && profile.internships.length > 0 ? (
                   <div className="space-y-6">
                     {profile.internships.map((intern, idx) => (
                       <div
                         key={intern.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors border border-transparent hover:border-slate-200/60 dark:hover:border-zinc-800"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1.5 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="text-sm sm:text-base font-bold text-foreground">
                               {intern.role}
                             </h3>
-                            <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                            <span className="text-xs font-medium text-primary dark:text-brand-accent">
                               @{intern.company}
                             </span>
-                            <span className="rounded-full bg-blue-100 dark:bg-blue-950/70 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                            <span className="rounded-full bg-secondary dark:bg-primary/20/70 px-2 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
                               Internship
                             </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1 text-slate-500">
+                            <span className="flex items-center gap-1 text-muted-foreground">
                               <Calendar className="h-3 w-3" />
                               {intern.dates}
                             </span>
                             {intern.location && (
-                              <span className="flex items-center gap-1 text-slate-500">
+                              <span className="flex items-center gap-1 text-muted-foreground">
                                 <MapPin className="h-3 w-3" />
                                 {intern.location}
                               </span>
@@ -1226,7 +1616,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openInternshipModal(idx)}
                             aria-label="Edit internship"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1242,13 +1632,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No internships added yet. Showcasing internship experience significantly boosts employer response.
                     </p>
                     <button
                       onClick={() => openInternshipModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add internship
@@ -1261,26 +1651,97 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Code2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <Code2 className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Academic / Personal Projects
                     </h2>
                   </div>
                   <button
                     onClick={() => openProjectModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add project
                   </button>
                 </div>
 
+                {activeModal === "project" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title={editingIndex !== null ? "Edit Project" : "Add Project"} onClose={closeModal}>
+                      <form onSubmit={handleSaveProject} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Project Title *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={projectForm.name}
+      onChange={e => setProjectForm({ ...projectForm, name: e.target.value })}
+      placeholder="e.g. Oasian AI Career Launchpad"
+    />
+  </div>
+
+  <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Project Link / GitHub Repo</label>
+      <input
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={projectForm.link}
+        onChange={e => setProjectForm({ ...projectForm, link: e.target.value })}
+        placeholder="https://github.com/..."
+      />
+    </div>
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Dates / Month</label>
+      <input
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={projectForm.dates}
+        onChange={e => setProjectForm({ ...projectForm, dates: e.target.value })}
+        placeholder="e.g. Jan 2023 - Present"
+      />
+    </div>
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Tech Stack (comma separated)</label>
+    <input
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={projectForm.techStackText}
+      onChange={e => setProjectForm({ ...projectForm, techStackText: e.target.value })}
+      placeholder="Next.js, TypeScript, Tailwind CSS, PostgreSQL"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Project Description</label>
+    <textarea
+      rows={4}
+      className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={projectForm.description}
+      onChange={e => setProjectForm({ ...projectForm, description: e.target.value })}
+      placeholder="Describe problem solved, technical highlights, and impact..."
+    />
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Save Project
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.projects && profile.projects.length > 0 ? (
                   <div className="space-y-6">
                     {profile.projects.map((proj, idx) => (
                       <div
                         key={proj.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors border border-transparent hover:border-slate-200/60 dark:hover:border-zinc-800"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1.5 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1292,7 +1753,7 @@ export default function ProfilePage() {
                                 href={proj.link}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline dark:text-brand-accent"
                               >
                                 Project Link
                                 <ExternalLink className="h-3 w-3" />
@@ -1318,7 +1779,7 @@ export default function ProfilePage() {
                               {proj.techStack.map((tech, i) => (
                                 <span
                                   key={i}
-                                  className="rounded-md bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-zinc-300"
+                                  className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground/80 dark:text-muted-foreground"
                                 >
                                   {tech}
                                 </span>
@@ -1332,7 +1793,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openProjectModal(idx)}
                             aria-label="Edit project"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1348,13 +1809,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No projects added yet. Hands-on coding projects or research papers highlight your practical abilities.
                     </p>
                     <button
                       onClick={() => openProjectModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add project
@@ -1367,26 +1828,75 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Code2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <Code2 className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Skills
                     </h2>
                   </div>
                   <button
                     onClick={() => openSkillModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add skill
                   </button>
                 </div>
 
+                {activeModal === "skill" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title="Add New Skill" onClose={closeModal}>
+                      <form onSubmit={handleAddSkill} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Skill Name *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={skillForm.name}
+      onChange={e => setSkillForm({ ...skillForm, name: e.target.value })}
+      placeholder="e.g. React, Python, Figma, Docker"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Proficiency Level</label>
+    <div className="grid grid-cols-3 gap-2">
+      {(["Beginner", "Intermediate", "Advanced"] as const).map(lvl => (
+        <button
+          type="button"
+          key={lvl}
+          onClick={() => setSkillForm({ ...skillForm, level: lvl })}
+          className={`rounded-lg border px-2 py-1.5 text-xs font-semibold transition-all ${
+            skillForm.level === lvl
+              ? "border-primary bg-secondary text-primary dark:bg-blue-950/60 dark:text-blue-300 shadow-2xs"
+              : "border-border bg-background text-muted-foreground hover:bg-muted"
+          }`}
+        >
+          {lvl}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Add Skill
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.skillsList && profile.skillsList.length > 0 ? (
                   <div className="flex flex-wrap gap-2.5">
                     {profile.skillsList.map((skill, idx) => (
                       <div
                         key={idx}
-                        className="group flex items-center gap-2 rounded-lg border border-slate-200/90 dark:border-zinc-800 bg-slate-50/60 dark:bg-zinc-900/50 px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:border-blue-400/70 shadow-2xs"
+                        className="group flex items-center gap-2 rounded-lg border border-border/90 dark:border-border bg-secondary/60 dark:bg-foreground/50 px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:border-primary/40/70 shadow-2xs"
                       >
                         <span className="font-semibold">{skill.name}</span>
                         <span
@@ -1394,8 +1904,8 @@ export default function ProfilePage() {
                             skill.level === "Advanced"
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
                               : skill.level === "Intermediate"
-                              ? "bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300"
-                              : "bg-slate-200 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300"
+                              ? "bg-secondary text-primary dark:bg-primary/20/70 dark:text-brand-accent"
+                              : "bg-secondary text-foreground/80 dark:bg-secondary dark:text-muted-foreground"
                           }`}
                         >
                           {skill.level}
@@ -1422,13 +1932,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No skills added yet. Add relevant technical and domain skills to match job descriptions.
                     </p>
                     <button
                       onClick={() => openSkillModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add skill
@@ -1441,26 +1951,98 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <BookOpen className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Trainings / Courses / Certifications
                     </h2>
                   </div>
                   <button
                     onClick={() => openTrainingModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add training / certificate
                   </button>
                 </div>
 
+                {activeModal === "training" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title={editingIndex !== null ? "Edit Training / Course" : "Add Training / Course"} onClose={closeModal}>
+                      <form onSubmit={handleSaveTraining} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Program / Certification Name *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={trainingForm.program}
+      onChange={e => setTrainingForm({ ...trainingForm, program: e.target.value })}
+      placeholder="e.g. AWS Certified Solutions Architect"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Platform / Organization *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={trainingForm.organization}
+      onChange={e => setTrainingForm({ ...trainingForm, organization: e.target.value })}
+      placeholder="e.g. Internshala Trainings, Coursera, Meta, AWS"
+    />
+  </div>
+
+  <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Completion Date / Year</label>
+      <input
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={trainingForm.dates || ""}
+        onChange={e => setTrainingForm({ ...trainingForm, dates: e.target.value })}
+        placeholder="e.g. 2023"
+      />
+    </div>
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold">Credential Link</label>
+      <input
+        className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+        value={trainingForm.credentialUrl || ""}
+        onChange={e => setTrainingForm({ ...trainingForm, credentialUrl: e.target.value })}
+        placeholder="https://..."
+      />
+    </div>
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Description / Key Learnings</label>
+    <textarea
+      rows={3}
+      className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={trainingForm.description || ""}
+      onChange={e => setTrainingForm({ ...trainingForm, description: e.target.value })}
+      placeholder="Briefly describe key skills gained and practical modules finished..."
+    />
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Save Training
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.trainings && profile.trainings.length > 0 ? (
                   <div className="space-y-5">
                     {profile.trainings.map((cert, idx) => (
                       <div
                         key={cert.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors border border-transparent hover:border-slate-200/60 dark:hover:border-zinc-800"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1475,7 +2057,7 @@ export default function ProfilePage() {
                                 href={cert.credentialUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline dark:text-brand-accent"
                               >
                                 View Certificate
                                 <ExternalLink className="h-3 w-3" />
@@ -1502,7 +2084,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openTrainingModal(idx)}
                             aria-label="Edit training"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1518,13 +2100,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No certifications added. Online courses (Internshala, Coursera, AWS, Meta) validate domain expertise.
                     </p>
                     <button
                       onClick={() => openTrainingModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add training / certificate
@@ -1537,26 +2119,76 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <Users className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Positions of Responsibility
                     </h2>
                   </div>
                   <button
                     onClick={() => openResponsibilityModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add position
                   </button>
                 </div>
 
+                {activeModal === "responsibility" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title={editingIndex !== null ? "Edit Position" : "Add Position of Responsibility"} onClose={closeModal}>
+                      <form onSubmit={handleSaveResponsibility} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Role / Position Title *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={responsibilityForm.title}
+      onChange={e => setResponsibilityForm({ ...responsibilityForm, title: e.target.value })}
+      placeholder="e.g. Lead Organizer or Core Technical Lead"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Organization / Club</label>
+    <input
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={responsibilityForm.organization || ""}
+      onChange={e => setResponsibilityForm({ ...responsibilityForm, organization: e.target.value })}
+      placeholder="e.g. Google Developer Student Club or College Fest"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Description of Responsibilities</label>
+    <textarea
+      rows={4}
+      className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={responsibilityForm.description}
+      onChange={e => setResponsibilityForm({ ...responsibilityForm, description: e.target.value })}
+      placeholder="Mention number of members led, events managed, or initiatives organized..."
+    />
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Save Position
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.responsibilities && profile.responsibilities.length > 0 ? (
                   <div className="space-y-5">
                     {profile.responsibilities.map((resp, idx) => (
                       <div
                         key={resp.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors border border-transparent hover:border-slate-200/60 dark:hover:border-zinc-800"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1 flex-1 pr-4">
                           <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -1574,7 +2206,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openResponsibilityModal(idx)}
                             aria-label="Edit responsibility"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1590,13 +2222,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No leadership or club positions added yet. Mentioning student club roles or event organizing highlights leadership.
                     </p>
                     <button
                       onClick={() => openResponsibilityModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add position
@@ -1609,14 +2241,14 @@ export default function ProfilePage() {
               <div className="py-6 sm:py-8">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <Globe className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <Globe className="h-5 w-5 text-primary dark:text-brand-accent" />
                     <h2 className="text-sm sm:text-base font-bold tracking-wide uppercase text-foreground">
                       Portfolio / Work Samples
                     </h2>
                   </div>
                   <button
                     onClick={openPersonalModal}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Edit3 className="h-4 w-4" />
                     Edit links
@@ -1625,7 +2257,7 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {/* GitHub */}
-                  <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 dark:border-zinc-800 p-3.5 bg-slate-50/40 dark:bg-zinc-900/30">
+                  <div className="flex items-center gap-3 rounded-xl border border-border/80 dark:border-border p-3.5 bg-secondary/40 dark:bg-foreground/30">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-foreground">
                       <GithubIcon className="h-4 w-4" />
                     </div>
@@ -1636,7 +2268,7 @@ export default function ProfilePage() {
                           href={profile.personal.github}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400 truncate"
+                          className="text-xs font-medium text-primary hover:underline dark:text-brand-accent truncate"
                         >
                           {profile.personal.github.replace(/^https?:\/\//, "")}
                         </a>
@@ -1647,8 +2279,8 @@ export default function ProfilePage() {
                   </div>
 
                   {/* LinkedIn */}
-                  <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 dark:border-zinc-800 p-3.5 bg-slate-50/40 dark:bg-zinc-900/30">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                  <div className="flex items-center gap-3 rounded-xl border border-border/80 dark:border-border p-3.5 bg-secondary/40 dark:bg-foreground/30">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-primary dark:bg-primary/20 dark:text-brand-accent">
                       <LinkedinIcon className="h-4 w-4" />
                     </div>
                     <div className="flex flex-col truncate">
@@ -1658,7 +2290,7 @@ export default function ProfilePage() {
                           href={profile.personal.linkedin}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400 truncate"
+                          className="text-xs font-medium text-primary hover:underline dark:text-brand-accent truncate"
                         >
                           {profile.personal.linkedin.replace(/^https?:\/\//, "")}
                         </a>
@@ -1669,8 +2301,8 @@ export default function ProfilePage() {
                   </div>
 
                   {/* Portfolio Website */}
-                  <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 dark:border-zinc-800 p-3.5 bg-slate-50/40 dark:bg-zinc-900/30">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
+                  <div className="flex items-center gap-3 rounded-xl border border-border/80 dark:border-border p-3.5 bg-secondary/40 dark:bg-foreground/30">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-primary dark:bg-primary/20 dark:text-brand-accent">
                       <Globe className="h-4 w-4" />
                     </div>
                     <div className="flex flex-col truncate">
@@ -1680,7 +2312,7 @@ export default function ProfilePage() {
                           href={profile.personal.portfolio.startsWith("http") ? profile.personal.portfolio : `https://${profile.personal.portfolio}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400 truncate"
+                          className="text-xs font-medium text-primary hover:underline dark:text-brand-accent truncate"
                         >
                           {profile.personal.portfolio.replace(/^https?:\/\//, "")}
                         </a>
@@ -1703,19 +2335,59 @@ export default function ProfilePage() {
                   </div>
                   <button
                     onClick={() => openAccomplishmentModal()}
-                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 print:hidden cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:text-primary dark:text-brand-accent print:hidden cursor-pointer"
                   >
                     <Plus className="h-4 w-4" />
                     Add accomplishment
                   </button>
                 </div>
 
+                {activeModal === "accomplishment" && (
+                  <div ref={inlineEditorRef} className="mb-4">
+                    <InlineEditPanel title={editingIndex !== null ? "Edit Accomplishment" : "Add Accomplishment / Additional Details"} onClose={closeModal}>
+                      <form onSubmit={handleSaveAccomplishment} className="space-y-4">
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Title / Award / Publication *</label>
+    <input
+      required
+      className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={accomplishmentForm.title}
+      onChange={e => setAccomplishmentForm({ ...accomplishmentForm, title: e.target.value })}
+      placeholder="e.g. 1st Place Winner - Global AI Hackathon 2023"
+    />
+  </div>
+
+  <div className="space-y-1.5">
+    <label className="text-xs font-semibold">Details / Description</label>
+    <textarea
+      rows={4}
+      className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-primary"
+      value={accomplishmentForm.description}
+      onChange={e => setAccomplishmentForm({ ...accomplishmentForm, description: e.target.value })}
+      placeholder="Add details regarding competition size, judges, paper title, or impact..."
+    />
+  </div>
+
+  <div className="flex justify-end gap-2 pt-2 border-t">
+    <Button type="button" variant="outline" size="sm" onClick={closeModal}>
+      Cancel
+    </Button>
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+      Save Accomplishment
+    </Button>
+  </div>
+</form>
+                    </InlineEditPanel>
+                  </div>
+                )}
+
+
                 {profile.accomplishments && profile.accomplishments.length > 0 ? (
                   <div className="space-y-4">
                     {profile.accomplishments.map((acc, idx) => (
                       <div
                         key={acc.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-slate-50/80 dark:hover:bg-zinc-900/40 transition-colors border border-transparent hover:border-slate-200/60 dark:hover:border-zinc-800"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1 flex-1 pr-4">
                           <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -1733,7 +2405,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openAccomplishmentModal(idx)}
                             aria-label="Edit accomplishment"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-blue-600 transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1749,13 +2421,13 @@ export default function ProfilePage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-zinc-800 p-6 text-center">
+                  <div className="rounded-xl border border-dashed border-border dark:border-border p-6 text-center">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       No accomplishments added yet. Hackathon wins, research publications, or open-source recognition make your profile stand out.
                     </p>
                     <button
                       onClick={() => openAccomplishmentModal()}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary dark:text-brand-accent"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Add accomplishment
@@ -1770,753 +2442,19 @@ export default function ProfilePage() {
         </div>
       </main>
 
-      {/* ========================================================= */}
-      {/* MODALS SECTION (INTERNSHALA ADD & EDIT DIALOGS)          */}
-      {/* ========================================================= */}
-
-      {/* 1. Header & Summary Modal */}
-      {activeModal === "header" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">Edit Basic Profile Details</h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveHeader} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Full Name *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={headerForm.name}
-                  onChange={e => setHeaderForm({ ...headerForm, name: e.target.value })}
-                  placeholder="e.g. John Doe"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Professional Title / Headline *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={headerForm.title}
-                  onChange={e => setHeaderForm({ ...headerForm, title: e.target.value })}
-                  placeholder="e.g. Senior Full Stack Developer"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Current City / Location</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={headerForm.location}
-                    onChange={e => setHeaderForm({ ...headerForm, location: e.target.value })}
-                    placeholder="e.g. San Francisco, CA"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Current Organization</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={headerForm.company}
-                    onChange={e => setHeaderForm({ ...headerForm, company: e.target.value })}
-                    placeholder="e.g. TechCorp Solutions"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">About / Professional Summary</label>
-                <textarea
-                  rows={4}
-                  className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={headerForm.about}
-                  onChange={e => setHeaderForm({ ...headerForm, about: e.target.value })}
-                  placeholder="Write 2-4 sentences summarizing your core strengths, experience, and goals..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Changes
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Personal & Links Modal */}
-      {activeModal === "personal" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">Edit Contact & Work Links</h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSavePersonal} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Email Address *</label>
-                  <input
-                    required
-                    type="email"
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={personalForm.email}
-                    onChange={e => setPersonalForm({ ...personalForm, email: e.target.value })}
-                    placeholder="john@example.com"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Phone Number</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={personalForm.phone}
-                    onChange={e => setPersonalForm({ ...personalForm, phone: e.target.value })}
-                    placeholder="+1 (555) 000-0000"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Current City</label>
-                <input
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={personalForm.city}
-                  onChange={e => setPersonalForm({ ...personalForm, city: e.target.value })}
-                  placeholder="e.g. San Francisco, CA"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">GitHub Profile URL</label>
-                <input
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={personalForm.github}
-                  onChange={e => setPersonalForm({ ...personalForm, github: e.target.value })}
-                  placeholder="https://github.com/username"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">LinkedIn Profile URL</label>
-                <input
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={personalForm.linkedin}
-                  onChange={e => setPersonalForm({ ...personalForm, linkedin: e.target.value })}
-                  placeholder="https://linkedin.com/in/username"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Portfolio / Personal Website</label>
-                <input
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={personalForm.portfolio}
-                  onChange={e => setPersonalForm({ ...personalForm, portfolio: e.target.value })}
-                  placeholder="https://johndoe.dev"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Links
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Education Modal */}
-      {activeModal === "education" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">
-                {editingIndex !== null ? "Edit Education" : "Add Education"}
-              </h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveEducation} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Degree / Program *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={educationForm.degree}
-                  onChange={e => setEducationForm({ ...educationForm, degree: e.target.value })}
-                  placeholder="e.g. Bachelor of Technology (B.Tech) or Senior Secondary (XII)"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">College / University / School *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={educationForm.school}
-                  onChange={e => setEducationForm({ ...educationForm, school: e.target.value })}
-                  placeholder="e.g. University of California, Berkeley"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Stream / Specialization</label>
-                <input
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={educationForm.stream || ""}
-                  onChange={e => setEducationForm({ ...educationForm, stream: e.target.value })}
-                  placeholder="e.g. Computer Science & Engineering"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Dates / Year Range *</label>
-                  <input
-                    required
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={educationForm.dates}
-                    onChange={e => setEducationForm({ ...educationForm, dates: e.target.value })}
-                    placeholder="e.g. 2019 - 2023"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Performance (CGPA / %)</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={educationForm.performance || ""}
-                    onChange={e => setEducationForm({ ...educationForm, performance: e.target.value })}
-                    placeholder="e.g. CGPA: 8.9 / 10 or 92%"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Education
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 4. Job Modal */}
-      {activeModal === "job" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">
-                {editingIndex !== null ? "Edit Job" : "Add Job"}
-              </h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveJob} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Profile / Role *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={jobForm.role}
-                  onChange={e => setJobForm({ ...jobForm, role: e.target.value })}
-                  placeholder="e.g. Senior Software Engineer"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Organization / Company *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={jobForm.company}
-                  onChange={e => setJobForm({ ...jobForm, company: e.target.value })}
-                  placeholder="e.g. TechCorp Solutions"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Location / Work Mode</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={jobForm.location || ""}
-                    onChange={e => setJobForm({ ...jobForm, location: e.target.value })}
-                    placeholder="e.g. San Francisco, CA (Hybrid)"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Dates / Tenure *</label>
-                  <input
-                    required
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={jobForm.dates}
-                    onChange={e => setJobForm({ ...jobForm, dates: e.target.value })}
-                    placeholder="e.g. Jan 2022 - Present"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Work Description / Responsibilities</label>
-                <textarea
-                  rows={4}
-                  className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={jobForm.description}
-                  onChange={e => setJobForm({ ...jobForm, description: e.target.value })}
-                  placeholder="Summarize key contributions, tech stack used, metrics improved..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Job
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 5. Internship Modal */}
-      {activeModal === "internship" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">
-                {editingIndex !== null ? "Edit Internship" : "Add Internship"}
-              </h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveInternship} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Internship Profile / Role *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={internshipForm.role}
-                  onChange={e => setInternshipForm({ ...internshipForm, role: e.target.value })}
-                  placeholder="e.g. Software Engineering Intern or Frontend Intern"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Organization / Company *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={internshipForm.company}
-                  onChange={e => setInternshipForm({ ...internshipForm, company: e.target.value })}
-                  placeholder="e.g. InnovateTech Labs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Location / Mode</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={internshipForm.location || ""}
-                    onChange={e => setInternshipForm({ ...internshipForm, location: e.target.value })}
-                    placeholder="e.g. Remote or Bangalore"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Duration / Dates *</label>
-                  <input
-                    required
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={internshipForm.dates}
-                    onChange={e => setInternshipForm({ ...internshipForm, dates: e.target.value })}
-                    placeholder="e.g. May 2023 - Jul 2023"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">What did you build / learn?</label>
-                <textarea
-                  rows={4}
-                  className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={internshipForm.description}
-                  onChange={e => setInternshipForm({ ...internshipForm, description: e.target.value })}
-                  placeholder="Detail key features you shipped, tools learned, and team impact..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Internship
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 6. Project Modal */}
-      {activeModal === "project" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">
-                {editingIndex !== null ? "Edit Project" : "Add Project"}
-              </h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveProject} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Project Title *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={projectForm.name}
-                  onChange={e => setProjectForm({ ...projectForm, name: e.target.value })}
-                  placeholder="e.g. Oasian AI Career Launchpad"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Project Link / GitHub Repo</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={projectForm.link}
-                    onChange={e => setProjectForm({ ...projectForm, link: e.target.value })}
-                    placeholder="https://github.com/..."
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Dates / Month</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={projectForm.dates}
-                    onChange={e => setProjectForm({ ...projectForm, dates: e.target.value })}
-                    placeholder="e.g. Jan 2023 - Present"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Tech Stack (comma separated)</label>
-                <input
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={projectForm.techStackText}
-                  onChange={e => setProjectForm({ ...projectForm, techStackText: e.target.value })}
-                  placeholder="Next.js, TypeScript, Tailwind CSS, PostgreSQL"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Project Description</label>
-                <textarea
-                  rows={4}
-                  className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={projectForm.description}
-                  onChange={e => setProjectForm({ ...projectForm, description: e.target.value })}
-                  placeholder="Describe problem solved, technical highlights, and impact..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Project
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 7. Skill Modal */}
-      {activeModal === "skill" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">Add New Skill</h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleAddSkill} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Skill Name *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={skillForm.name}
-                  onChange={e => setSkillForm({ ...skillForm, name: e.target.value })}
-                  placeholder="e.g. React, Python, Figma, Docker"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Proficiency Level</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["Beginner", "Intermediate", "Advanced"] as const).map(lvl => (
-                    <button
-                      type="button"
-                      key={lvl}
-                      onClick={() => setSkillForm({ ...skillForm, level: lvl })}
-                      className={`rounded-lg border px-2 py-1.5 text-xs font-semibold transition-all ${
-                        skillForm.level === lvl
-                          ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 shadow-2xs"
-                          : "border-border bg-background text-muted-foreground hover:bg-muted"
-                      }`}
-                    >
-                      {lvl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Add Skill
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 8. Training / Certification Modal */}
-      {activeModal === "training" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">
-                {editingIndex !== null ? "Edit Training / Course" : "Add Training / Course"}
-              </h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveTraining} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Program / Certification Name *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={trainingForm.program}
-                  onChange={e => setTrainingForm({ ...trainingForm, program: e.target.value })}
-                  placeholder="e.g. AWS Certified Solutions Architect"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Platform / Organization *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={trainingForm.organization}
-                  onChange={e => setTrainingForm({ ...trainingForm, organization: e.target.value })}
-                  placeholder="e.g. Internshala Trainings, Coursera, Meta, AWS"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Completion Date / Year</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={trainingForm.dates || ""}
-                    onChange={e => setTrainingForm({ ...trainingForm, dates: e.target.value })}
-                    placeholder="e.g. 2023"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold">Credential Link</label>
-                  <input
-                    className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                    value={trainingForm.credentialUrl || ""}
-                    onChange={e => setTrainingForm({ ...trainingForm, credentialUrl: e.target.value })}
-                    placeholder="https://..."
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Description / Key Learnings</label>
-                <textarea
-                  rows={3}
-                  className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={trainingForm.description || ""}
-                  onChange={e => setTrainingForm({ ...trainingForm, description: e.target.value })}
-                  placeholder="Briefly describe key skills gained and practical modules finished..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Training
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 9. Position of Responsibility Modal */}
-      {activeModal === "responsibility" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">
-                {editingIndex !== null ? "Edit Position" : "Add Position of Responsibility"}
-              </h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveResponsibility} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Role / Position Title *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={responsibilityForm.title}
-                  onChange={e => setResponsibilityForm({ ...responsibilityForm, title: e.target.value })}
-                  placeholder="e.g. Lead Organizer or Core Technical Lead"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Organization / Club</label>
-                <input
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={responsibilityForm.organization || ""}
-                  onChange={e => setResponsibilityForm({ ...responsibilityForm, organization: e.target.value })}
-                  placeholder="e.g. Google Developer Student Club or College Fest"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Description of Responsibilities</label>
-                <textarea
-                  rows={4}
-                  className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={responsibilityForm.description}
-                  onChange={e => setResponsibilityForm({ ...responsibilityForm, description: e.target.value })}
-                  placeholder="Mention number of members led, events managed, or initiatives organized..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Position
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 10. Accomplishment Modal */}
-      {activeModal === "accomplishment" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b pb-3 mb-4">
-              <h3 className="text-lg font-bold">
-                {editingIndex !== null ? "Edit Accomplishment" : "Add Accomplishment / Additional Details"}
-              </h3>
-              <button onClick={closeModal} className="rounded-md p-1 hover:bg-muted text-muted-foreground">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSaveAccomplishment} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Title / Award / Publication *</label>
-                <input
-                  required
-                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={accomplishmentForm.title}
-                  onChange={e => setAccomplishmentForm({ ...accomplishmentForm, title: e.target.value })}
-                  placeholder="e.g. 1st Place Winner - Global AI Hackathon 2023"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold">Details / Description</label>
-                <textarea
-                  rows={4}
-                  className="flex w-full rounded-lg border border-input bg-background p-3 text-sm shadow-2xs focus:ring-2 focus:ring-blue-600"
-                  value={accomplishmentForm.description}
-                  onChange={e => setAccomplishmentForm({ ...accomplishmentForm, description: e.target.value })}
-                  placeholder="Add details regarding competition size, judges, paper title, or impact..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t">
-                <Button type="button" variant="outline" size="sm" onClick={closeModal}>
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="bg-blue-600 text-white hover:bg-blue-700">
-                  Save Accomplishment
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 11. Delete Confirmation Dialog */}
-      {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-sm rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-base font-bold text-foreground">Confirm Delete</h3>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Are you sure you want to remove &quot;{deleteConfirm.title}&quot; from your profile? This cannot be undone.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setDeleteConfirm(null)}>
-                Cancel
-              </Button>
-              <Button size="sm" onClick={executeDelete} className="bg-red-600 text-white hover:bg-red-700">
-                Delete
-              </Button>
-            </div>
+{deleteConfirm && (
+        <div className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-xl border border-border bg-secondary p-4 shadow-xl animate-in slide-in-from-bottom-3 duration-200">
+          <h3 className="text-sm font-bold text-foreground">Remove this item?</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            &quot;{deleteConfirm.title}&quot; will be removed from your profile.
+          </p>
+          <div className="mt-3 flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setDeleteConfirm(null)}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={executeDelete} className="bg-red-600 text-white hover:bg-red-700">
+              Delete
+            </Button>
           </div>
         </div>
       )}

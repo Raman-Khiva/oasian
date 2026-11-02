@@ -15,6 +15,14 @@ import {
   getJobApplications,
   addJobApplication
 } from "@/lib/storage"
+import { useAppSelector } from "@/store/hooks"
+import { useListJobsQuery, useGetRecommendationsQuery } from "@/features/jobs/jobs.api"
+import {
+  useListApplicationsQuery,
+  useCreateApplicationMutation,
+  useDeleteApplicationMutation,
+} from "@/features/applications/applications.api"
+import { mapApiJob } from "@/lib/api-mappers"
 import {
   Search,
   Briefcase,
@@ -36,6 +44,7 @@ import {
 function JobsPageContent() {
   const searchParams = useSearchParams();
   const initialJobId = searchParams.get("jobId")
+  const userId = useAppSelector((s) => s.auth.userId)
 
   const [jobs, setJobs] = useState<Job[]>(DUMMY_JOBS)
   const [resume, setResume] = useState<ResumeData | null>(null)
@@ -56,7 +65,44 @@ function JobsPageContent() {
   const [selectedResumeVersion, setSelectedResumeVersion] = useState<string>("")
   const [applySuccessToast, setApplySuccessToast] = useState<string | null>(null)
 
-  // Load client data & Neon DB jobs
+  const { data: jobsData } = useListJobsQuery({
+    q: searchQuery || undefined,
+    category: selectedCategory !== "All" ? selectedCategory : undefined,
+    pageSize: 50,
+  })
+  const { data: recommendationsData } = useGetRecommendationsQuery(undefined, {
+    skip: !userId,
+  })
+  const { data: applicationsData } = useListApplicationsQuery(undefined, {
+    skip: !userId,
+  })
+  const [createApplication] = useCreateApplicationMutation()
+  const [deleteApplication] = useDeleteApplicationMutation()
+
+  useEffect(() => {
+    if (jobsData?.items?.length) {
+      const mapped = jobsData.items.map(mapApiJob)
+      setJobs(mapped)
+      if (initialJobId) {
+        const found = mapped.find((j) => j.id === initialJobId)
+        if (found) setActiveJob(found)
+      }
+    }
+  }, [jobsData, initialJobId])
+
+  useEffect(() => {
+    if (!applicationsData?.items) return
+    setSavedJobIds(
+      applicationsData.items.filter((a) => a.status === "saved").map((a) => a.jobId),
+    )
+    setAppliedJobIds(
+      applicationsData.items
+        .filter((a) => a.status !== "saved")
+        .map((a) => a.jobId),
+    )
+  }, [applicationsData])
+
+  // Load local resume helpers
   useEffect(() => {
     const currentResume = getStoredResume()
     const versions = getStoredResumeVersions()
@@ -67,35 +113,16 @@ function JobsPageContent() {
       setSelectedResumeVersion(lastVersion.versionName)
     }
 
-    setSavedJobIds(getSavedJobIds())
-    const applied = getJobApplications().map(a => a.jobId)
-    setAppliedJobIds(applied)
+    if (!userId) {
+      setSavedJobIds(getSavedJobIds())
+      setAppliedJobIds(getJobApplications().map((a) => a.jobId))
+    }
 
-    // Fetch from Neon PostgreSQL via /api/jobs
-    fetch("/api/jobs")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.jobs && data.jobs.length > 0) {
-          setJobs(data.jobs)
-          if (Array.isArray(data.savedJobIds) && data.savedJobIds.length > 0) {
-            setSavedJobIds(data.savedJobIds)
-          }
-          if (Array.isArray(data.appliedJobIds) && data.appliedJobIds.length > 0) {
-            setAppliedJobIds(data.appliedJobIds)
-          }
-          if (initialJobId) {
-            const found = data.jobs.find((j: Job) => j.id === initialJobId)
-            if (found) setActiveJob(found)
-          }
-        }
-      })
-      .catch(() => {})
-
-    if (initialJobId) {
+    if (initialJobId && !jobsData?.items?.length) {
       const found = DUMMY_JOBS.find(j => j.id === initialJobId)
       if (found) setActiveJob(found)
     }
-  }, [initialJobId])
+  }, [initialJobId, userId, jobsData])
 
   // Dismiss toast
   useEffect(() => {
@@ -133,33 +160,40 @@ function JobsPageContent() {
     })
   }, [jobs, searchQuery, selectedCategory, selectedWorkplace, selectedType, onlySaved, savedJobIds])
 
-  // Top 3 Recommended Jobs
+  // Top recommended jobs
   const top3Recommended = useMemo(() => {
+    if (recommendationsData?.items?.length) {
+      return recommendationsData.items.slice(0, 4).map(mapApiJob)
+    }
     return [...jobs]
       .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0))
       .slice(0, 3)
-  }, [jobs])
+  }, [jobs, recommendationsData])
 
-  const handleToggleSave = (jobId: string, e?: React.MouseEvent) => {
+  const handleToggleSave = async (jobId: string, e?: React.MouseEvent) => {
     e?.stopPropagation()
+    const isSaved = savedJobIds.includes(jobId)
+
+    if (userId) {
+      try {
+        if (isSaved) {
+          const existing = applicationsData?.items?.find(
+            (a) => a.jobId === jobId && a.status === "saved",
+          )
+          if (existing) await deleteApplication(existing.id).unwrap()
+          setSavedJobIds((prev) => prev.filter((id) => id !== jobId))
+        } else {
+          await createApplication({ jobId, status: "saved" }).unwrap()
+          setSavedJobIds((prev) => [...prev, jobId])
+        }
+      } catch (err) {
+        console.warn("[JobsPage] Could not sync saved job:", err)
+      }
+      return
+    }
+
     const updated = toggleSaveJobId(jobId)
     setSavedJobIds(updated)
-
-    // Sync to Neon DB for authenticated Clerk users
-    fetch("/api/jobs/saved", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jobId }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.savedJobIds) {
-          setSavedJobIds(data.savedJobIds)
-        }
-      })
-      .catch((err) => {
-        console.warn("[JobsPage] Could not sync saved job to DB:", err)
-      })
   }
 
   const handleOpenApplyModal = (job: Job, e?: React.MouseEvent) => {
@@ -168,7 +202,7 @@ function JobsPageContent() {
     setIsApplyModalOpen(true)
   }
 
-  const handleConfirmApply = () => {
+  const handleConfirmApply = async () => {
     if (!activeJob) return
 
     addJobApplication({
@@ -183,67 +217,67 @@ function JobsPageContent() {
     setIsApplyModalOpen(false)
     setApplySuccessToast(`Application submitted to ${activeJob.company} for ${activeJob.title}!`)
 
-    // Sync application to Neon DB for authenticated Clerk users
-    fetch("/api/jobs/apply", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        jobId: activeJob.id,
-        resumeVersion: selectedResumeVersion || "Current Resume",
-      }),
-    }).catch((err) => {
-      console.warn("[JobsPage] Could not sync application to DB:", err)
-    })
+    if (userId) {
+      try {
+        await createApplication({
+          jobId: activeJob.id,
+          status: "applied",
+          notes: selectedResumeVersion || "Current Resume",
+        }).unwrap()
+      } catch (err) {
+        console.warn("[JobsPage] Could not sync application:", err)
+      }
+    }
   }
 
   const categories = ["All", "Full Stack", "Frontend", "Backend", "AI/ML", "DevOps/Cloud", "Mobile", "Design/Product"]
 
   return (
-    <div className="flex min-h-svh flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-svh flex-col bg-background text-foreground">
       <Navbar />
 
       {/* Success Toast */}
       {applySuccessToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-emerald-900 shadow-xl animate-in slide-in-from-bottom-5 duration-300">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-card p-4 text-emerald-900 shadow-xl animate-in slide-in-from-bottom-5 duration-300">
           <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
           <span className="text-sm font-medium">{applySuccessToast}</span>
         </div>
       )}
 
       {/* Hero Header */}
-      <section className="border-b border-slate-200 bg-white py-8 px-4 sm:px-6 lg:px-8">
+      <section className="border-b border-border bg-secondary/60 py-8 px-4 sm:px-6 lg:px-8">
         <div className="container mx-auto">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-blue-800 dark:text-blue-300 mb-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-secondary dark:bg-secondary px-3 py-1 text-xs font-semibold text-primary dark:text-brand-accent mb-2">
                 <Briefcase className="h-3.5 w-3.5" />
                 Curated Career Opportunities
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
                 Explore Tech Jobs Tailored to Your Resume
               </h1>
-              <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+              <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
                 Browse curated engineering, AI, and design openings. Your uploaded resume is automatically matched with relevant opportunities.
               </p>
             </div>
 
             {/* Resume Status Pill */}
             {resume && (
-              <div className="rounded-2xl border bg-card p-4 shadow-xs flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+              <div className="rounded-2xl border border-border bg-secondary p-4 shadow-xs flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary dark:bg-primary/20 dark:text-brand-accent">
                   <UserCheck className="h-5 w-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-foreground">{resume.header.fullName}</span>
-                    <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-full bg-secondary dark:bg-secondary px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                       Active Resume
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">{resume.header.title}</p>
                 </div>
                 <Link href="/resume">
-                  <Button variant="ghost" size="sm" className="h-8 text-xs text-blue-600 hover:bg-blue-50">
+                  <Button variant="ghost" size="sm" className="h-8 text-xs text-primary hover:bg-secondary">
                     Edit
                   </Button>
                 </Link>
@@ -260,7 +294,7 @@ function JobsPageContent() {
                 placeholder="Search by job title, skill (e.g. Next.js, Python), or company..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-11 w-full rounded-xl border bg-card pl-10 pr-4 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="h-11 w-full rounded-xl border border-border bg-secondary pl-10 pr-4 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
 
@@ -268,7 +302,7 @@ function JobsPageContent() {
               <select
                 value={selectedWorkplace}
                 onChange={(e) => setSelectedWorkplace(e.target.value)}
-                className="h-11 rounded-xl border bg-card px-3 text-xs font-medium shadow-xs"
+                className="h-11 rounded-xl border border-border bg-secondary px-3 text-xs font-medium shadow-xs"
               >
                 <option value="All">All Locations</option>
                 <option value="Remote">Remote Only</option>
@@ -279,7 +313,7 @@ function JobsPageContent() {
               <select
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="h-11 rounded-xl border bg-card px-3 text-xs font-medium shadow-xs"
+                className="h-11 rounded-xl border border-border bg-secondary px-3 text-xs font-medium shadow-xs"
               >
                 <option value="All">All Job Types</option>
                 <option value="Full-time">Full-time</option>
@@ -307,8 +341,8 @@ function JobsPageContent() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
                   selectedCategory === cat
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-card border text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-primary text-white shadow-xs"
+                    : "bg-secondary border border-border text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
                 }`}
               >
                 {cat}
@@ -324,10 +358,10 @@ function JobsPageContent() {
           
           {/* TOP 3 RECOMMENDED SECTION (IF RESUME AVAILABLE) */}
           {!searchQuery && selectedCategory === "All" && !onlySaved && (
-            <section className="rounded-2xl border-2 border-blue-500/20 bg-gradient-to-b from-blue-50/50 to-transparent dark:from-blue-950/20 p-6 sm:p-8">
+            <section className="rounded-2xl border-2 border-primary/20 bg-gradient-to-b from-secondary to-transparent dark:from-primary/10 p-6 sm:p-8">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 mb-1">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary dark:text-brand-accent mb-1">
                     Top Recommendations for Your Resume
                   </div>
                   <h2 className="text-xl sm:text-2xl font-black tracking-tight">
@@ -335,7 +369,7 @@ function JobsPageContent() {
                   </h2>
                 </div>
                 <Link href="/resume">
-                  <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-blue-600 hover:bg-blue-50">
+                  <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-primary hover:bg-secondary">
                     Analyze / Update Resume
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
@@ -347,20 +381,20 @@ function JobsPageContent() {
                   <div
                     key={job.id}
                     onClick={() => setActiveJob(job)}
-                    className="cursor-pointer flex flex-col justify-between rounded-xl border bg-card p-5 shadow-xs transition-all hover:border-blue-500 hover:shadow-md group"
+                    className="cursor-pointer flex flex-col justify-between rounded-xl border border-border bg-secondary p-5 shadow-xs transition-all hover:border-primary hover:shadow-md group"
                   >
                     <div>
                       <div className="flex items-start justify-between">
                         <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${job.companyColor} text-white font-black text-base shadow-xs`}>
                           {job.companyLogo}
                         </div>
-                        <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                        <span className="rounded-full bg-secondary dark:bg-secondary px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                           {job.matchScore}% Match
                         </span>
                       </div>
 
                       <div className="mt-4">
-                        <h3 className="font-bold text-base group-hover:text-blue-600 transition-colors leading-snug">
+                        <h3 className="font-bold text-base group-hover:text-primary transition-colors leading-snug">
                           {job.title}
                         </h3>
                         <p className="text-xs font-medium text-muted-foreground mt-0.5">
@@ -368,13 +402,13 @@ function JobsPageContent() {
                         </p>
                       </div>
 
-                      <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-blue-600 dark:text-blue-400">
+                      <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-primary dark:text-brand-accent">
                         <span>{job.salary}</span>
                         <span>•</span>
-                        <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-slate-900 dark:text-slate-100">{job.workplaceType}</span>
+                        <span className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-foreground dark:text-foreground">{job.workplaceType}</span>
                       </div>
 
-                      <div className="mt-3 rounded-lg bg-blue-50/60 p-2.5 text-xs text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+                      <div className="mt-3 rounded-lg bg-secondary/80 p-2.5 text-xs text-foreground dark:bg-primary/10 dark:text-accent-muted">
                         <p className="font-medium">
                           💡 {job.matchReasons?.[0] || "Strong alignment with your core technical skills"}
                         </p>
@@ -382,7 +416,7 @@ function JobsPageContent() {
 
                       <div className="mt-3 flex flex-wrap gap-1">
                         {job.tags.slice(0, 3).map((tag, tIdx) => (
-                          <span key={tIdx} className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-900 dark:text-slate-100">
+                          <span key={tIdx} className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                             {tag}
                           </span>
                         ))}
@@ -394,7 +428,7 @@ function JobsPageContent() {
                       <Button
                         size="sm"
                         onClick={(e) => handleOpenApplyModal(job, e)}
-                        className="h-8 gap-1 bg-blue-600 text-white text-xs hover:bg-blue-700"
+                        className="h-8 gap-1 bg-primary text-white text-xs hover:bg-primary-hover"
                       >
                         {appliedJobIds.includes(job.id) ? "Applied" : "Quick Apply"}
                       </Button>
@@ -422,7 +456,7 @@ function JobsPageContent() {
             </div>
 
             {filteredJobs.length === 0 ? (
-              <div className="rounded-2xl border bg-card p-12 text-center">
+              <div className="rounded-2xl border border-border bg-secondary p-12 text-center">
                 <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
                 <h3 className="mt-3 text-lg font-bold">No jobs match your search</h3>
                 <p className="text-sm text-muted-foreground mt-1">
@@ -452,7 +486,7 @@ function JobsPageContent() {
                     <div
                       key={job.id}
                       onClick={() => setActiveJob(job)}
-                      className="cursor-pointer rounded-2xl border bg-card p-5 shadow-xs transition-all hover:border-blue-400 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                      className="cursor-pointer rounded-2xl border border-border bg-secondary p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
                     >
                       {/* Left: Logo & Job Details */}
                       <div className="flex items-start gap-4">
@@ -462,16 +496,16 @@ function JobsPageContent() {
 
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base sm:text-lg font-bold group-hover:text-blue-600 transition-colors">
+                            <h3 className="text-base sm:text-lg font-bold group-hover:text-primary transition-colors">
                               {job.title}
                             </h3>
                             {job.featured && (
-                              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-blue-800 dark:text-blue-300">
+                              <span className="rounded-full bg-secondary dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
                                 Featured
                               </span>
                             )}
                             {job.matchScore && (
-                              <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                              <span className="rounded-full bg-secondary dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                                 {job.matchScore}% Match
                               </span>
                             )}
@@ -486,14 +520,14 @@ function JobsPageContent() {
 
                           {/* Tags */}
                           <div className="pt-2 flex flex-wrap gap-1.5">
-                            <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-900 dark:text-slate-100">
+                            <span className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                               {job.workplaceType}
                             </span>
-                            <span className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-900 dark:text-slate-100">
+                            <span className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                               {job.jobType}
                             </span>
                             {job.tags.slice(0, 4).map((tag, idx) => (
-                              <span key={idx} className="rounded-md bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-900 dark:text-slate-100">
+                              <span key={idx} className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                                 {tag}
                               </span>
                             ))}
@@ -507,9 +541,9 @@ function JobsPageContent() {
                           variant="ghost"
                           size="icon"
                           onClick={(e) => handleToggleSave(job.id, e)}
-                          className={`rounded-full h-9 w-9 ${isSaved ? "text-blue-600 bg-blue-50 dark:bg-blue-950" : "text-muted-foreground"}`}
+                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-secondary dark:bg-primary/20" : "text-muted-foreground"}`}
                         >
-                          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-blue-600 text-blue-600" : ""}`} />
+                          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
                         </Button>
 
                         <Button
@@ -517,7 +551,7 @@ function JobsPageContent() {
                           variant={isApplied ? "outline" : "default"}
                           onClick={(e) => handleOpenApplyModal(job, e)}
                           className={`h-9 px-4 text-xs font-semibold gap-1.5 ${
-                            isApplied ? "border-emerald-500 text-emerald-600" : "bg-blue-600 text-white hover:bg-blue-700"
+                            isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
                           }`}
                         >
                           {isApplied ? (
@@ -567,7 +601,7 @@ function JobsPageContent() {
                   onClick={() => handleToggleSave(activeJob.id)}
                   className="rounded-full h-8 w-8"
                 >
-                  <Bookmark className={`h-4 w-4 ${savedJobIds.includes(activeJob.id) ? "fill-blue-600 text-blue-600" : ""}`} />
+                  <Bookmark className={`h-4 w-4 ${savedJobIds.includes(activeJob.id) ? "fill-primary text-primary" : ""}`} />
                 </Button>
                 <Button
                   variant="ghost"
@@ -598,16 +632,16 @@ function JobsPageContent() {
 
             {/* Match Insights */}
             {activeJob.matchReasons && activeJob.matchReasons.length > 0 && (
-              <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/50 dark:border-blue-900 dark:bg-blue-950/30 p-4 text-xs">
+              <div className="mt-4 rounded-xl border border-border bg-secondary/70 dark:border-primary/30 dark:bg-primary/10 p-4 text-xs">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-blue-800 dark:text-blue-300">
+                  <span className="font-bold text-primary dark:text-brand-accent">
                     Why this matches your resume ({activeJob.matchScore}% Match):
                   </span>
                 </div>
-                <ul className="space-y-1.5 text-blue-950 dark:text-blue-200">
+                <ul className="space-y-1.5 text-foreground dark:text-accent-muted">
                   {activeJob.matchReasons.map((reason, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <Check className="h-3.5 w-3.5 text-blue-600 shrink-0 mt-0.5" />
+                      <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                       <span>{reason}</span>
                     </li>
                   ))}
@@ -657,7 +691,7 @@ function JobsPageContent() {
               </span>
               <Button
                 onClick={() => handleOpenApplyModal(activeJob)}
-                className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700"
+                className="gap-1.5 bg-primary text-white hover:bg-primary-hover"
               >
                 {appliedJobIds.includes(activeJob.id) ? "Applied" : "Apply with Oasian Resume"}
                 <ChevronRight className="h-4 w-4" />
@@ -674,7 +708,7 @@ function JobsPageContent() {
           <div className="w-full max-w-lg rounded-3xl border bg-background p-6 shadow-2xl space-y-5">
             <div className="flex items-start justify-between border-b pb-4">
               <div>
-                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">Quick Application</span>
+                <span className="text-xs font-bold text-primary uppercase tracking-wider">Quick Application</span>
                 <h3 className="text-xl font-bold tracking-tight mt-0.5">{activeJob.title}</h3>
                 <p className="text-xs text-muted-foreground">{activeJob.company}</p>
               </div>
@@ -691,7 +725,7 @@ function JobsPageContent() {
                   <label
                     key={v.id}
                     className={`flex items-center justify-between rounded-xl border p-3 cursor-pointer text-xs transition-all ${
-                      selectedResumeVersion === v.versionName ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/40" : "hover:bg-muted/50"
+                      selectedResumeVersion === v.versionName ? "border-primary bg-secondary/70 dark:bg-primary/10" : "hover:bg-muted/50"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -700,7 +734,7 @@ function JobsPageContent() {
                         name="resume-version"
                         checked={selectedResumeVersion === v.versionName}
                         onChange={() => setSelectedResumeVersion(v.versionName)}
-                        className="text-blue-600"
+                        className="text-primary"
                       />
                       <div>
                         <span className="font-bold text-foreground">{v.versionName}</span>
@@ -708,7 +742,7 @@ function JobsPageContent() {
                       </div>
                     </div>
                     {v.versionName.includes("v2") && (
-                      <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-full bg-secondary dark:bg-secondary px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                         Recommended (95 pts)
                       </span>
                     )}
@@ -731,7 +765,7 @@ function JobsPageContent() {
               <Button variant="outline" onClick={() => setIsApplyModalOpen(false)}>
                 Cancel
               </Button>
-              <Button onClick={handleConfirmApply} className="gap-1.5 bg-blue-600 text-white hover:bg-blue-700">
+              <Button onClick={handleConfirmApply} className="gap-1.5 bg-primary text-white hover:bg-primary-hover">
                 <CheckCircle2 className="h-4 w-4" />
                 Submit Application
               </Button>

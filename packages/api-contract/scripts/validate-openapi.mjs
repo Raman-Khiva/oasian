@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Lightweight structural validation of openapi.json (no network deps).
- * Run: node scripts/validate-openapi.mjs
+ * Scope: Auth, Profile, Analyser, Jobs, Applications
  */
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -11,10 +11,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const doc = JSON.parse(readFileSync(join(__dirname, "..", "openapi.json"), "utf8"))
 
 const errors = []
-
-function fail(msg) {
-  errors.push(msg)
-}
+const fail = (msg) => errors.push(msg)
 
 if (doc.openapi !== "3.1.0") fail(`Expected openapi 3.1.0, got ${doc.openapi}`)
 if (!doc.info?.title || !doc.info?.version) fail("info.title/version required")
@@ -71,19 +68,7 @@ for (const r of refs) {
   if (!known.has(r)) fail(`Unresolved $ref: ${r}`)
 }
 
-const requiredTags = [
-  "Auth",
-  "Profile",
-  "ResumeParsing",
-  "ResumeBuilder",
-  "ResumeAnalyser",
-  "Jobs",
-  "Recommendations",
-  "Applications",
-  "Notifications",
-  "Recruiter",
-  "Admin",
-]
+const requiredTags = ["Auth", "Profile", "Analyser", "Jobs", "Applications"]
 const tagNames = new Set((doc.tags || []).map((t) => t.name))
 for (const t of requiredTags) {
   if (!tagNames.has(t)) fail(`Missing tag: ${t}`)
@@ -92,18 +77,13 @@ for (const t of requiredTags) {
 const requiredPathPrefixes = [
   "/v1/me",
   "/v1/profile",
-  "/v1/resume-uploads",
-  "/v1/resumes",
   "/v1/analyses",
   "/v1/jobs",
   "/v1/recommendations",
   "/v1/applications",
-  "/v1/notifications",
-  "/v1/company",
-  "/v1/admin",
 ]
 for (const prefix of requiredPathPrefixes) {
-  const hit = Object.keys(doc.paths).some((p) => p === prefix || p.startsWith(prefix + "/"))
+  const hit = Object.keys(doc.paths).some((p) => p === prefix || p.startsWith(`${prefix}/`))
   if (!hit) fail(`Missing paths for domain prefix: ${prefix}`)
 }
 

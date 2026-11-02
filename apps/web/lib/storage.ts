@@ -331,7 +331,7 @@ export function syncResumeToProfile(resume: ResumeData): ProfileData {
       id: exp.id || idx + 1,
       role: exp.role,
       company: exp.company,
-      companyColor: idx === 0 ? "text-blue-600 dark:text-blue-400" : "text-foreground/80",
+      companyColor: idx === 0 ? "text-primary" : "text-foreground/80",
       location: exp.location,
       dates: exp.dates,
       description: exp.bullets.join(" ")

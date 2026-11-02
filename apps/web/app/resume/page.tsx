@@ -20,6 +20,8 @@ import {
   syncResumeToProfile,
   getStoredProfile
 } from "@/lib/storage"
+import { useAppSelector } from "@/store/hooks"
+import { useAnalyzeResumeMutation } from "@/features/analyses/analyses.api"
 import {
   UploadCloud,
   FileText,
@@ -53,6 +55,8 @@ interface UploadedFileInfo {
 }
 
 export default function ResumePage() {
+  const userId = useAppSelector((s) => s.auth.userId)
+  const [analyzeResumeApi] = useAnalyzeResumeMutation()
   const [currentResume, setCurrentResume] = useState<ResumeData | null>(null)
   const [feedback, setFeedback] = useState<AnalysisFeedback | null>(null)
   const [isScanning, setIsScanning] = useState(false)
@@ -172,6 +176,24 @@ export default function ResumePage() {
       saveStoredResume(activeResume)
       if (fileInfo) {
         setUploadedFile(fileInfo)
+      }
+      if (userId) {
+        const text =
+          customRawText ||
+          [
+            activeResume.header?.name,
+            activeResume.header?.title,
+            activeResume.header?.summary,
+            ...(activeResume.skills || []),
+            ...(activeResume.experience || []).map((e: any) => `${e.role} ${e.company} ${e.description || ""}`),
+          ]
+            .filter(Boolean)
+            .join("\n")
+        if (text.trim()) {
+          analyzeResumeApi({ text }).catch((err) =>
+            console.warn("[ResumePage] Could not persist analysis:", err),
+          )
+        }
       }
       setToastMessage("Live AI analysis complete! Powered by Groq (openai/gpt-oss-120b)")
     } catch (err: any) {
@@ -540,28 +562,28 @@ export default function ResumePage() {
   // Score color helper
   const getScoreColor = (score: number) => {
     if (score >= 80) return "text-emerald-600 bg-emerald-50 border-emerald-200"
-    if (score >= 60) return "text-blue-600 bg-blue-50 border-blue-200"
+    if (score >= 60) return "text-primary bg-secondary border-border"
     return "text-amber-600 bg-amber-50 border-amber-200"
   }
 
   const getScoreProgressColor = (score: number) => {
     if (score >= 80) return "bg-emerald-500"
-    if (score >= 60) return "bg-blue-600"
+    if (score >= 60) return "bg-primary"
     return "bg-amber-500"
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Navbar />
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl animate-in slide-in-from-bottom-5 duration-300 max-w-md">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-foreground shadow-xl animate-in slide-in-from-bottom-5 duration-300 max-w-md">
           <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
           <span className="text-sm font-medium">{toastMessage}</span>
           <button 
             onClick={() => setToastMessage(null)} 
-            className="text-slate-400 hover:text-slate-600 ml-auto"
+            className="text-accent-muted hover:text-muted-foreground ml-auto"
           >
             ✕
           </button>
@@ -569,14 +591,14 @@ export default function ResumePage() {
       )}
 
       {/* Page Header */}
-      <header className="border-b border-slate-200 bg-white py-8">
+      <header className="border-b border-border bg-card py-8">
         <div className="container mx-auto px-4 md:px-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                 Resume Analyser
               </h1>
-              <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+              <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
                 Upload your resume, paste raw text, or load profile details to get real-time ATS scoring, quantifiable bullet rewrites, and recruiter feedback.
               </p>
             </div>
@@ -586,9 +608,9 @@ export default function ResumePage() {
                 variant="outline"
                 size="sm"
                 onClick={handleImportFromProfile}
-                className="gap-2 bg-white text-slate-700 hover:bg-slate-50 border-slate-300"
+                className="gap-2 bg-card text-foreground/80 hover:bg-secondary border-border"
               >
-                <FileCheck className="h-4 w-4 text-blue-600" />
+                <FileCheck className="h-4 w-4 text-primary" />
                 Load from Profile
               </Button>
               {feedback && (
@@ -596,7 +618,7 @@ export default function ResumePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => window.print()}
-                  className="gap-2 bg-white text-slate-700 hover:bg-slate-50 border-slate-300"
+                  className="gap-2 bg-card text-foreground/80 hover:bg-secondary border-border"
                 >
                   <Printer className="h-4 w-4" />
                   Print Report
@@ -612,21 +634,21 @@ export default function ResumePage() {
         <div className="container mx-auto px-4 md:px-8 max-w-6xl space-y-8">
           
           {/* UPLOAD & INPUT TABS SECTION */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Provide Resume for AI Analysis</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="text-lg font-bold text-foreground">Provide Resume for AI Analysis</h2>
+                <p className="text-xs text-muted-foreground">
                   Select a document file, paste text directly, or import from your profile
                 </p>
               </div>
 
               {/* Mode Switcher */}
-              <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs font-semibold">
+              <div className="flex items-center rounded-lg border border-border bg-secondary p-1 text-xs font-semibold">
                 <button
                   onClick={() => setInputTab("upload")}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-all ${
-                    inputTab === "upload" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                    inputTab === "upload" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <UploadCloud className="h-3.5 w-3.5" />
@@ -635,7 +657,7 @@ export default function ResumePage() {
                 <button
                   onClick={() => setInputTab("text")}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-all ${
-                    inputTab === "text" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                    inputTab === "text" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" />
@@ -644,7 +666,7 @@ export default function ResumePage() {
                 <button
                   onClick={() => setInputTab("samples")}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-all ${
-                    inputTab === "samples" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                    inputTab === "samples" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <Code className="h-3.5 w-3.5" />
@@ -671,19 +693,19 @@ export default function ResumePage() {
                   onClick={() => fileInputRef.current?.click()}
                   className={`group relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-all ${
                     isDragging
-                      ? "border-blue-500 bg-blue-50/60 scale-[1.005]"
-                      : "border-slate-300 bg-slate-50/50 hover:border-blue-400 hover:bg-blue-50/30"
+                      ? "border-primary bg-secondary/80 scale-[1.005]"
+                      : "border-border bg-secondary/50 hover:border-primary/40 hover:bg-secondary/30"
                   }`}
                 >
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 shadow-sm group-hover:scale-110 transition-transform mb-3">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary shadow-sm group-hover:scale-110 transition-transform mb-3">
                     <UploadCloud className="h-7 w-7" />
                   </div>
 
                   <div className="space-y-1">
-                    <p className="text-sm font-semibold text-slate-800">
-                      <span className="text-blue-600 underline underline-offset-2">Click to browse</span> or drag and drop your resume file here
+                    <p className="text-sm font-semibold text-foreground">
+                      <span className="text-primary underline underline-offset-2">Click to browse</span> or drag and drop your resume file here
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       Supports PDF, DOCX, TXT, JSON, Markdown (Max file size: 10MB)
                     </p>
                   </div>
@@ -698,13 +720,13 @@ export default function ResumePage() {
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
                   placeholder="Paste your resume text, summary, experience bullets, and skills here..."
-                  className="w-full h-36 rounded-xl border border-slate-300 p-3 text-xs text-slate-800 font-mono focus:border-blue-500 focus:outline-none"
+                  className="w-full h-36 rounded-xl border border-border p-3 text-xs text-foreground font-mono focus:border-primary focus:outline-none"
                 />
                 <div className="flex justify-end">
                   <Button
                     onClick={handleRawTextSubmit}
                     disabled={isScanning || !rawText.trim()}
-                    className="bg-blue-600 hover:bg-blue-700 text-white gap-2 text-xs"
+                    className="bg-primary hover:bg-primary-hover text-white gap-2 text-xs"
                   >
                     Analyze Text with Groq AI
                   </Button>
@@ -717,45 +739,45 @@ export default function ResumePage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   onClick={() => handleSelectSample("default")}
-                  className="flex flex-col text-left p-4 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition-all group"
+                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-secondary/30 transition-all group"
                 >
-                  <span className="text-xs font-bold text-blue-700 uppercase tracking-wider mb-1">Full Stack</span>
-                  <span className="text-sm font-semibold text-slate-900 group-hover:text-blue-600">Sample: Full Stack Engineer</span>
-                  <span className="text-xs text-slate-500 mt-1">5+ yrs • React, Next.js, Node.js, AWS</span>
+                  <span className="text-xs font-bold text-primary uppercase tracking-wider mb-1">Full Stack</span>
+                  <span className="text-sm font-semibold text-foreground group-hover:text-primary">Sample: Full Stack Engineer</span>
+                  <span className="text-xs text-muted-foreground mt-1">5+ yrs • React, Next.js, Node.js, AWS</span>
                 </button>
 
                 <button
                   onClick={() => handleSelectSample("frontend")}
-                  className="flex flex-col text-left p-4 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition-all group"
+                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-secondary/30 transition-all group"
                 >
                   <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-1">Frontend Focus</span>
-                  <span className="text-sm font-semibold text-slate-900 group-hover:text-blue-600">Sample: Frontend Architect</span>
-                  <span className="text-xs text-slate-500 mt-1">React 19, TypeScript, Performance</span>
+                  <span className="text-sm font-semibold text-foreground group-hover:text-primary">Sample: Frontend Architect</span>
+                  <span className="text-xs text-muted-foreground mt-1">React 19, TypeScript, Performance</span>
                 </button>
 
                 <button
                   onClick={() => handleSelectSample("ai")}
-                  className="flex flex-col text-left p-4 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition-all group"
+                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-secondary/30 transition-all group"
                 >
-                  <span className="text-xs font-bold text-purple-700 uppercase tracking-wider mb-1">AI / ML</span>
-                  <span className="text-sm font-semibold text-slate-900 group-hover:text-blue-600">Sample: AI Systems Engineer</span>
-                  <span className="text-xs text-slate-500 mt-1">RAG, Python, FastAPI, Embeddings</span>
+                  <span className="text-xs font-bold text-primary uppercase tracking-wider mb-1">AI / ML</span>
+                  <span className="text-sm font-semibold text-foreground group-hover:text-primary">Sample: AI Systems Engineer</span>
+                  <span className="text-xs text-muted-foreground mt-1">RAG, Python, FastAPI, Embeddings</span>
                 </button>
               </div>
             )}
 
             {/* Active File / Resume Status Bar */}
             {uploadedFile && (
-              <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-border bg-secondary px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white">
                     <FileText className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-foreground">
                       {uploadedFile.name}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       {uploadedFile.size} • Loaded at {uploadedFile.uploadedAt}
                     </p>
                   </div>
@@ -767,7 +789,7 @@ export default function ResumePage() {
                       size="sm"
                       onClick={() => triggerScan(currentResume, uploadedFile)}
                       disabled={isScanning}
-                      className="text-xs h-8 bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+                      className="text-xs h-8 bg-primary hover:bg-primary-hover text-white gap-1.5"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${isScanning ? "animate-spin" : ""}`} />
                       {feedback ? "Re-analyze" : "Analyze Now"}
@@ -778,7 +800,7 @@ export default function ResumePage() {
                       size="sm"
                       onClick={handleOptimizeWithGroq}
                       disabled={isOptimizing || isScanning}
-                      className="text-xs h-8 bg-purple-600 hover:bg-purple-700 text-white gap-1.5"
+                      className="text-xs h-8 bg-primary hover:bg-primary-hover text-white gap-1.5"
                     >
                       <Wand2 className={`h-3.5 w-3.5 ${isOptimizing ? "animate-spin" : ""}`} />
                       {isOptimizing ? "Optimizing..." : "Auto-Optimize with Groq"}
@@ -791,27 +813,27 @@ export default function ResumePage() {
 
           {/* LIVE SCANNING PROGRESS ANIMATION */}
           {isScanning && (
-            <section className="rounded-2xl border border-blue-200 bg-blue-50/90 p-8 text-center shadow-sm">
+            <section className="rounded-2xl border border-border bg-secondary p-8 text-center shadow-sm">
               <div className="flex flex-col items-center justify-center space-y-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white shadow-md">
                   <RefreshCw className="h-6 w-6 animate-spin" style={{ animationDuration: "2s" }} />
                 </div>
                 <div>
                   <div className="flex items-center justify-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-base font-bold text-foreground">
                       Live Groq LPU Inference in Progress
                     </h3>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1 max-w-md mx-auto">
+                  <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
                     {scanStep === 1 && "Extracting text from uploaded document with Groq SDK..."}
                     {scanStep === 2 && "Extracting candidate profile and skills with Groq SDK (openai/gpt-oss-120b)..."}
                     {scanStep === 3 && "Scoring ATS parsability, power verbs, and recruiter recommendations..."}
                   </p>
                 </div>
-                <div className="w-72 h-2 bg-blue-200 rounded-full overflow-hidden">
+                <div className="w-72 h-2 bg-primary/20 rounded-full overflow-hidden">
                   <div 
-                    className="h-full bg-blue-600 transition-all duration-500 rounded-full" 
+                    className="h-full bg-primary transition-all duration-500 rounded-full" 
                     style={{ width: `${Math.max(25, (scanStep / 3) * 100)}%` }}
                   />
                 </div>
@@ -821,47 +843,47 @@ export default function ResumePage() {
 
           {/* EMPTY STATE BEFORE ANALYSIS: NO RESUME ANALYZED YET */}
           {!feedback && !isScanning && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-10 shadow-sm text-center">
+            <section className="rounded-2xl border border-border bg-card p-10 shadow-sm text-center">
               <div className="max-w-xl mx-auto space-y-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 mx-auto shadow-sm">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary text-primary mx-auto shadow-sm">
                   <FileSearch className="h-8 w-8" />
                 </div>
 
-                <h3 className="text-xl font-bold tracking-tight text-slate-900">
+                <h3 className="text-xl font-bold tracking-tight text-foreground">
                   Ready to Analyze Your Resume
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   Upload your resume file above, paste text, or load data from your profile to run a real-time Groq AI diagnostic scan. No mock data will be shown—only your actual ATS compatibility results.
                 </p>
 
                 {/* 3 Value Pillars */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-left">
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 space-y-1.5">
-                    <div className="flex items-center gap-2 text-blue-700 font-bold text-xs">
+                  <div className="rounded-xl border border-border bg-secondary/70 p-4 space-y-1.5">
+                    <div className="flex items-center gap-2 text-primary font-bold text-xs">
                       <ShieldCheck className="h-4 w-4" />
                       ATS Heuristics
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
                       Instant scoring of contact information, section formatting, and keywords.
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 space-y-1.5">
-                    <div className="flex items-center gap-2 text-purple-700 font-bold text-xs">
+                  <div className="rounded-xl border border-border bg-secondary/70 p-4 space-y-1.5">
+                    <div className="flex items-center gap-2 text-primary font-bold text-xs">
                       <Wand2 className="h-4 w-4" />
                       AI Bullet Rewrites
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
                       Transform passive bullets into quantified XYZ achievements with 1 click.
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4 space-y-1.5">
+                  <div className="rounded-xl border border-border bg-secondary/70 p-4 space-y-1.5">
                     <div className="flex items-center gap-2 text-emerald-700 font-bold text-xs">
                       <Target className="h-4 w-4" />
                       Role Discovery
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
                       Identify exact target job roles and match high-priority tech job postings.
                     </p>
                   </div>
@@ -870,7 +892,7 @@ export default function ResumePage() {
                 <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
                   <Button
                     onClick={() => fileInputRef.current?.click()}
-                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-9 gap-2 font-semibold shadow-sm"
+                    className="bg-primary hover:bg-primary-hover text-white text-xs h-9 gap-2 font-semibold shadow-sm"
                   >
                     <UploadCloud className="h-4 w-4" />
                     Upload Resume File
@@ -878,9 +900,9 @@ export default function ResumePage() {
                   <Button
                     variant="outline"
                     onClick={handleImportFromProfile}
-                    className="text-xs h-9 border-slate-300 text-slate-700 hover:bg-slate-50 gap-2"
+                    className="text-xs h-9 border-border text-foreground/80 hover:bg-secondary gap-2"
                   >
-                    <FileCheck className="h-4 w-4 text-blue-600" />
+                    <FileCheck className="h-4 w-4 text-primary" />
                     Analyze My Profile
                   </Button>
                 </div>
@@ -895,10 +917,10 @@ export default function ResumePage() {
               <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
                 {/* Overall Score Card */}
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
+                <div className="rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                         Overall ATS Compatibility
                       </span>
                       {isAiPowered ? (
@@ -907,17 +929,17 @@ export default function ResumePage() {
                           Live Groq AI
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
                           Diagnostic Baseline
                         </span>
                       )}
                     </div>
 
                     <div className="mt-4 flex items-baseline gap-2">
-                      <span className="text-5xl font-black text-slate-900 tracking-tight">
+                      <span className="text-5xl font-black text-foreground tracking-tight">
                         {feedback.overallScore}
                       </span>
-                      <span className="text-lg font-semibold text-slate-400">/100</span>
+                      <span className="text-lg font-semibold text-accent-muted">/100</span>
                     </div>
 
                     <div className="mt-3">
@@ -931,21 +953,21 @@ export default function ResumePage() {
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600 mt-4 leading-relaxed border-t border-slate-100 pt-3">
+                    <p className="text-xs text-muted-foreground mt-4 leading-relaxed border-t border-border pt-3">
                       {feedback.keySummary}
                     </p>
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-1 text-xs text-slate-500">
-                    <span>Model: <strong className="text-slate-700">{modelName}</strong></span>
-                    <span>Active Resume: <strong className="text-slate-700">{currentResume.versionName}</strong></span>
+                  <div className="mt-6 pt-4 border-t border-border flex flex-col gap-1 text-xs text-muted-foreground">
+                    <span>Model: <strong className="text-foreground/80">{modelName}</strong></span>
+                    <span>Active Resume: <strong className="text-foreground/80">{currentResume.versionName}</strong></span>
                   </div>
                 </div>
 
                 {/* 4 Core Pillars Breakdown */}
-                <div className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
+                <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900 mb-4">
+                    <h3 className="text-sm font-bold text-foreground mb-4">
                       Diagnostic Breakdown by Category
                     </h3>
 
@@ -953,10 +975,10 @@ export default function ResumePage() {
                       {/* Metric 1 */}
                       <div>
                         <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                          <span className="text-slate-700">ATS Parsability & Format Structure</span>
-                          <span className="text-slate-900">{feedback.atsScore}%</span>
+                          <span className="text-foreground/80">ATS Parsability & Format Structure</span>
+                          <span className="text-foreground">{feedback.atsScore}%</span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-500 ${getScoreProgressColor(feedback.atsScore)}`}
                             style={{ width: `${feedback.atsScore}%` }}
@@ -967,10 +989,10 @@ export default function ResumePage() {
                       {/* Metric 2 */}
                       <div>
                         <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                          <span className="text-slate-700">Measurable Impact & Power Verbs</span>
-                          <span className="text-slate-900">{feedback.impactScore}%</span>
+                          <span className="text-foreground/80">Measurable Impact & Power Verbs</span>
+                          <span className="text-foreground">{feedback.impactScore}%</span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-500 ${getScoreProgressColor(feedback.impactScore)}`}
                             style={{ width: `${feedback.impactScore}%` }}
@@ -981,10 +1003,10 @@ export default function ResumePage() {
                       {/* Metric 3 */}
                       <div>
                         <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                          <span className="text-slate-700">Conciseness, Length & Bullet Density</span>
-                          <span className="text-slate-900">{feedback.brevityScore}%</span>
+                          <span className="text-foreground/80">Conciseness, Length & Bullet Density</span>
+                          <span className="text-foreground">{feedback.brevityScore}%</span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-500 ${getScoreProgressColor(feedback.brevityScore)}`}
                             style={{ width: `${feedback.brevityScore}%` }}
@@ -995,10 +1017,10 @@ export default function ResumePage() {
                       {/* Metric 4 */}
                       <div>
                         <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                          <span className="text-slate-700">Technical Skills & Keyword Match</span>
-                          <span className="text-slate-900">{feedback.skillsScore}%</span>
+                          <span className="text-foreground/80">Technical Skills & Keyword Match</span>
+                          <span className="text-foreground">{feedback.skillsScore}%</span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-secondary overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-500 ${getScoreProgressColor(feedback.skillsScore)}`}
                             style={{ width: `${feedback.skillsScore}%` }}
@@ -1009,22 +1031,22 @@ export default function ResumePage() {
                   </div>
 
                   {/* Quick Actions Footer */}
-                  <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                  <div className="mt-6 pt-4 border-t border-border flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={handleSyncToProfile}
-                        className="text-xs h-8 gap-1.5 border-slate-300"
+                        className="text-xs h-8 gap-1.5 border-border"
                       >
-                        <RefreshCw className="h-3.5 w-3.5 text-blue-600" />
+                        <RefreshCw className="h-3.5 w-3.5 text-primary" />
                         Sync to Profile
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={handleSaveToDb}
-                        className="text-xs h-8 gap-1.5 border-slate-300"
+                        className="text-xs h-8 gap-1.5 border-border"
                       >
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                         Save to Account
@@ -1034,7 +1056,7 @@ export default function ResumePage() {
                     <Link href="/jobs">
                       <Button
                         size="sm"
-                        className="text-xs h-8 gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
+                        className="text-xs h-8 gap-1.5 bg-primary hover:bg-primary-hover text-white"
                       >
                         <Briefcase className="h-3.5 w-3.5" />
                         Find Matching Jobs
@@ -1047,16 +1069,16 @@ export default function ResumePage() {
 
               {/* AI ONE-CLICK BULLET REWRITES & IMPROVEMENTS SECTION */}
               {feedback.improvements && feedback.improvements.length > 0 && (
-                <section className="rounded-2xl border border-purple-200 bg-white p-6 shadow-sm">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-purple-100 pb-4">
+                <section className="rounded-2xl border border-primary/25 bg-card p-6 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-primary/15 pb-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Wand2 className="h-5 w-5 text-purple-600" />
-                        <h3 className="text-base font-bold text-slate-900">
+                        <Wand2 className="h-5 w-5 text-primary" />
+                        <h3 className="text-base font-bold text-foreground">
                           AI One-Click Rewrites & Optimizations
                         </h3>
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         Quantified metric injections & power verb rewrites generated by Groq ({modelName})
                       </p>
                     </div>
@@ -1064,7 +1086,7 @@ export default function ResumePage() {
                     <Button
                       size="sm"
                       onClick={handleApplyAllImprovements}
-                      className="bg-purple-600 hover:bg-purple-700 text-white text-xs h-8 gap-1.5 shadow-xs"
+                      className="bg-primary hover:bg-primary-hover text-white text-xs h-8 gap-1.5 shadow-xs"
                     >
                       <Wand2 className="h-3.5 w-3.5" />
                       Apply All AI Improvements
@@ -1078,15 +1100,15 @@ export default function ResumePage() {
                         className={`rounded-xl border p-4 transition-all ${
                           imp.applied 
                             ? "border-emerald-200 bg-emerald-50/40" 
-                            : "border-slate-200 bg-slate-50/50 hover:border-purple-300"
+                            : "border-border bg-secondary/50 hover:border-primary/30"
                         }`}
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                           <div className="flex items-center gap-2">
-                            <span className="rounded-md bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-800 uppercase">
+                            <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-bold text-primary uppercase">
                               {imp.section}
                             </span>
-                            <h4 className="text-sm font-bold text-slate-900">{imp.title}</h4>
+                            <h4 className="text-sm font-bold text-foreground">{imp.title}</h4>
                           </div>
 
                           <div className="flex items-center gap-2">
@@ -1102,7 +1124,7 @@ export default function ResumePage() {
                               <Button
                                 size="sm"
                                 onClick={() => handleApplyImprovement(imp)}
-                                className="text-xs h-7 bg-purple-600 hover:bg-purple-700 text-white gap-1"
+                                className="text-xs h-7 bg-primary hover:bg-primary-hover text-white gap-1"
                               >
                                 Apply Fix
                                 <ChevronRight className="h-3 w-3" />
@@ -1115,17 +1137,17 @@ export default function ResumePage() {
                           {imp.before && (
                             <div className="rounded-lg border border-rose-200 bg-rose-50/60 p-3">
                               <strong className="text-rose-800 block mb-1">Before:</strong>
-                              <p className="text-slate-700 italic">{imp.before}</p>
+                              <p className="text-foreground/80 italic">{imp.before}</p>
                             </div>
                           )}
                           <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
                             <strong className="text-emerald-800 block mb-1">AI Optimized Rewrite:</strong>
-                            <p className="text-slate-800 font-medium">{imp.after}</p>
+                            <p className="text-foreground font-medium">{imp.after}</p>
                           </div>
                         </div>
 
-                        <p className="text-xs text-slate-500 mt-2">
-                          <strong className="text-slate-700">Rationale:</strong> {imp.rationale}
+                        <p className="text-xs text-muted-foreground mt-2">
+                          <strong className="text-foreground/80">Rationale:</strong> {imp.rationale}
                         </p>
                       </div>
                     ))}
@@ -1134,25 +1156,25 @@ export default function ResumePage() {
               )}
 
               {/* DETAILED DIAGNOSTIC FINDINGS SECTION */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                 
                 {/* Header & Sub-filters */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">Diagnostic Findings & Recommendations</h3>
-                    <p className="text-xs text-slate-500">
+                    <h3 className="text-base font-bold text-foreground">Diagnostic Findings & Recommendations</h3>
+                    <p className="text-xs text-muted-foreground">
                       Audit of what recruiters and ATS filters detected in your resume
                     </p>
                   </div>
 
                   {/* Filter Pills */}
-                  <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs">
+                  <div className="flex items-center gap-1.5 rounded-lg border border-border bg-secondary p-1 text-xs">
                     <button
                       onClick={() => setActiveFilter("all")}
                       className={`rounded-md px-3 py-1.5 font-medium transition-all ${
                         activeFilter === "all"
-                          ? "bg-white text-slate-900 font-bold shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
+                          ? "bg-card text-foreground font-bold shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       All ({feedback.strongSections.length + feedback.weakSections.length + feedback.missingOrErrors.length})
@@ -1206,16 +1228,16 @@ export default function ResumePage() {
                           </div>
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <h4 className="text-sm font-bold text-slate-900">{sec.title}</h4>
+                              <h4 className="text-sm font-bold text-foreground">{sec.title}</h4>
                               <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                                 {sec.score}/100
                               </span>
                             </div>
-                            <p className="text-xs text-slate-600">{sec.description}</p>
+                            <p className="text-xs text-muted-foreground">{sec.description}</p>
                             {sec.highlights && sec.highlights.length > 0 && (
                               <ul className="mt-2 space-y-1">
                                 {sec.highlights.map((h, hIdx) => (
-                                  <li key={hIdx} className="text-xs text-slate-600 flex items-center gap-1.5">
+                                  <li key={hIdx} className="text-xs text-muted-foreground flex items-center gap-1.5">
                                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                     {h}
                                   </li>
@@ -1241,13 +1263,13 @@ export default function ResumePage() {
                           </div>
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-2">
-                              <h4 className="text-sm font-bold text-slate-900">{sec.title}</h4>
+                              <h4 className="text-sm font-bold text-foreground">{sec.title}</h4>
                               <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 uppercase">
                                 {sec.severity} Priority
                               </span>
                             </div>
-                            <p className="text-xs text-slate-700 font-medium">{sec.issue}</p>
-                            <div className="rounded-lg bg-white border border-amber-100 p-2.5 text-xs text-slate-600 mt-1">
+                            <p className="text-xs text-foreground/80 font-medium">{sec.issue}</p>
+                            <div className="rounded-lg bg-card border border-amber-100 p-2.5 text-xs text-muted-foreground mt-1">
                               <strong className="text-amber-800 block mb-0.5">Recommended Fix:</strong>
                               {sec.suggestion}
                             </div>
@@ -1270,13 +1292,13 @@ export default function ResumePage() {
                           </div>
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <h4 className="text-sm font-bold text-slate-900">{err.title}</h4>
+                              <h4 className="text-sm font-bold text-foreground">{err.title}</h4>
                               <span className="rounded-md bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800 uppercase">
                                 {err.type}
                               </span>
                             </div>
-                            <p className="text-xs text-slate-600">{err.description}</p>
-                            <p className="text-xs text-slate-600">
+                            <p className="text-xs text-muted-foreground">{err.description}</p>
+                            <p className="text-xs text-muted-foreground">
                               <strong className="text-rose-700">How to resolve:</strong> {err.fix}
                             </p>
                           </div>
@@ -1288,14 +1310,14 @@ export default function ResumePage() {
               </section>
 
               {/* TARGET ROLES & MATCHED CAREER OPPORTUNITIES */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Target className="h-5 w-5 text-blue-600" />
-                      <h3 className="text-base font-bold text-slate-900">Recommended Target Roles</h3>
+                      <Target className="h-5 w-5 text-primary" />
+                      <h3 className="text-base font-bold text-foreground">Recommended Target Roles</h3>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Based on your demonstrated skills and experience profile evaluated by Groq AI:
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -1303,17 +1325,17 @@ export default function ResumePage() {
                         feedback.targetRoles.map((role, idx) => (
                           <span 
                             key={idx}
-                            className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700"
+                            className="rounded-lg border border-border bg-secondary px-3 py-1 text-xs font-semibold text-primary"
                           >
                             {role}
                           </span>
                         ))
                       ) : (
                         <>
-                          <span className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                          <span className="rounded-lg border border-border bg-secondary px-3 py-1 text-xs font-semibold text-primary">
                             Full Stack Engineer
                           </span>
-                          <span className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                          <span className="rounded-lg border border-border bg-secondary px-3 py-1 text-xs font-semibold text-primary">
                             Software Engineer
                           </span>
                         </>
@@ -1322,7 +1344,7 @@ export default function ResumePage() {
                   </div>
 
                   <Link href="/jobs" className="shrink-0">
-                    <Button className="bg-blue-600 hover:bg-blue-700 text-white gap-2 shadow-sm text-xs font-semibold">
+                    <Button className="bg-primary hover:bg-primary-hover text-white gap-2 shadow-sm text-xs font-semibold">
                       <Briefcase className="h-4 w-4" />
                       Browse Matched Jobs
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -1332,19 +1354,19 @@ export default function ResumePage() {
               </section>
 
               {/* EXTRACTED RESUME DATA OVERVIEW */}
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <FileText className="h-5 w-5 text-blue-600" />
-                      <h3 className="text-base font-bold text-slate-900">
+                      <FileText className="h-5 w-5 text-primary" />
+                      <h3 className="text-base font-bold text-foreground">
                         Extracted Resume Profile
                       </h3>
-                      <span className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                      <span className="rounded-md bg-secondary border border-border px-2 py-0.5 text-[10px] font-bold text-primary">
                         Groq AI Parsed
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Structured candidate details extracted from uploaded document ({currentResume.versionName})
                     </p>
                   </div>
@@ -1354,9 +1376,9 @@ export default function ResumePage() {
                       size="sm"
                       variant="outline"
                       onClick={handleSyncToProfile}
-                      className="text-xs h-8 gap-1.5 border-slate-300"
+                      className="text-xs h-8 gap-1.5 border-border"
                     >
-                      <RefreshCw className="h-3.5 w-3.5 text-blue-600" />
+                      <RefreshCw className="h-3.5 w-3.5 text-primary" />
                       Sync Extracted Details to Profile
                     </Button>
                   </div>
@@ -1365,32 +1387,32 @@ export default function ResumePage() {
                 {/* Candidate Info Grid */}
                 <div className="mt-5 space-y-5">
                   {/* Header details */}
-                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+                  <div className="rounded-xl border border-border bg-secondary/70 p-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
                       <div>
-                        <h4 className="text-lg font-bold text-slate-900">
+                        <h4 className="text-lg font-bold text-foreground">
                           {currentResume.header.fullName || "Candidate Name"}
                         </h4>
-                        <p className="text-xs font-semibold text-blue-700">
+                        <p className="text-xs font-semibold text-primary">
                           {currentResume.header.title || "Professional"}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {currentResume.header.email && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 border border-slate-200">
-                            <Mail className="h-3 w-3 text-slate-400" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-card px-2.5 py-1 border border-border">
+                            <Mail className="h-3 w-3 text-accent-muted" />
                             {currentResume.header.email}
                           </span>
                         )}
                         {currentResume.header.phone && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 border border-slate-200">
-                            <Phone className="h-3 w-3 text-slate-400" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-card px-2.5 py-1 border border-border">
+                            <Phone className="h-3 w-3 text-accent-muted" />
                             {currentResume.header.phone}
                           </span>
                         )}
                         {currentResume.header.location && (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-white px-2.5 py-1 border border-slate-200">
-                            <MapPin className="h-3 w-3 text-slate-400" />
+                          <span className="inline-flex items-center gap-1 rounded-md bg-card px-2.5 py-1 border border-border">
+                            <MapPin className="h-3 w-3 text-accent-muted" />
                             {currentResume.header.location}
                           </span>
                         )}
@@ -1398,7 +1420,7 @@ export default function ResumePage() {
                     </div>
 
                     {currentResume.header.summary && (
-                      <p className="text-xs text-slate-700 leading-relaxed mt-2 pt-2 border-t border-slate-200/60">
+                      <p className="text-xs text-foreground/80 leading-relaxed mt-2 pt-2 border-t border-border/60">
                         {currentResume.header.summary}
                       </p>
                     )}
@@ -1407,14 +1429,14 @@ export default function ResumePage() {
                   {/* Skills list */}
                   {currentResume.skills && currentResume.skills.length > 0 && (
                     <div>
-                      <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                         Extracted Skills ({currentResume.skills.length})
                       </h5>
                       <div className="flex flex-wrap gap-1.5">
                         {currentResume.skills.map((skill, idx) => (
                           <span
                             key={idx}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-2xs"
+                            className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-2xs"
                           >
                             {skill}
                           </span>
@@ -1426,25 +1448,25 @@ export default function ResumePage() {
                   {/* Work Experience */}
                   {currentResume.experience && currentResume.experience.length > 0 && (
                     <div>
-                      <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                         Work Experience ({currentResume.experience.length})
                       </h5>
                       <div className="space-y-3">
                         {currentResume.experience.map((exp, idx) => (
-                          <div key={exp.id || idx} className="rounded-xl border border-slate-200 bg-white p-4">
+                          <div key={exp.id || idx} className="rounded-xl border border-border bg-card p-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
                               <div>
-                                <h6 className="text-sm font-bold text-slate-900">{exp.role}</h6>
-                                <p className="text-xs font-medium text-blue-600">{exp.company} {exp.location ? `• ${exp.location}` : ""}</p>
+                                <h6 className="text-sm font-bold text-foreground">{exp.role}</h6>
+                                <p className="text-xs font-medium text-primary">{exp.company} {exp.location ? `• ${exp.location}` : ""}</p>
                               </div>
                               {exp.dates && (
-                                <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                                <span className="text-xs font-semibold text-muted-foreground bg-secondary px-2 py-0.5 rounded-md">
                                   {exp.dates}
                                 </span>
                               )}
                             </div>
                             {exp.bullets && exp.bullets.length > 0 && (
-                              <ul className="space-y-1.5 text-xs text-slate-700 list-disc list-inside">
+                              <ul className="space-y-1.5 text-xs text-foreground/80 list-disc list-inside">
                                 {exp.bullets.map((b, bIdx) => (
                                   <li key={bIdx} className="leading-relaxed">
                                     <span>{b}</span>
@@ -1462,15 +1484,15 @@ export default function ResumePage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {currentResume.education && currentResume.education.length > 0 && (
                       <div>
-                        <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                           Education
                         </h5>
                         <div className="space-y-2">
                           {currentResume.education.map((edu, idx) => (
-                            <div key={edu.id || idx} className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
-                              <p className="font-bold text-slate-900">{edu.degree}</p>
-                              <p className="text-slate-600">{edu.school} {edu.dates ? `• ${edu.dates}` : ""}</p>
-                              {edu.gpa && <p className="text-slate-500 mt-0.5">GPA: {edu.gpa}</p>}
+                            <div key={edu.id || idx} className="rounded-xl border border-border bg-card p-3 text-xs">
+                              <p className="font-bold text-foreground">{edu.degree}</p>
+                              <p className="text-muted-foreground">{edu.school} {edu.dates ? `• ${edu.dates}` : ""}</p>
+                              {edu.gpa && <p className="text-muted-foreground mt-0.5">GPA: {edu.gpa}</p>}
                             </div>
                           ))}
                         </div>
@@ -1479,25 +1501,25 @@ export default function ResumePage() {
 
                     {currentResume.projects && currentResume.projects.length > 0 && (
                       <div>
-                        <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        <h5 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                           Key Projects
                         </h5>
                         <div className="space-y-2">
                           {currentResume.projects.map((proj, idx) => (
-                            <div key={proj.id || idx} className="rounded-xl border border-slate-200 bg-white p-3 text-xs">
+                            <div key={proj.id || idx} className="rounded-xl border border-border bg-card p-3 text-xs">
                               <div className="flex items-center justify-between">
-                                <p className="font-bold text-slate-900">{proj.name}</p>
+                                <p className="font-bold text-foreground">{proj.name}</p>
                                 {proj.link && (
-                                  <a href={proj.link} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline text-[11px]">
+                                  <a href={proj.link} target="_blank" rel="noreferrer" className="text-primary hover:underline text-[11px]">
                                     Link ↗
                                   </a>
                                 )}
                               </div>
-                              {proj.description && <p className="text-slate-600 mt-1">{proj.description}</p>}
+                              {proj.description && <p className="text-muted-foreground mt-1">{proj.description}</p>}
                               {proj.techStack && proj.techStack.length > 0 && (
                                 <div className="flex flex-wrap gap-1 mt-1.5">
                                   {proj.techStack.map((tech, tIdx) => (
-                                    <span key={tIdx} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                                    <span key={tIdx} className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
                                       {tech}
                                     </span>
                                   ))}

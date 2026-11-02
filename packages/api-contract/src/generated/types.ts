@@ -11,62 +11,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get current authenticated user */
+        /** Current user */
         get: operations["getMe"];
-        put?: never;
-        post?: never;
-        /** Delete account and associated PII (GDPR) */
-        delete: operations["deleteMe"];
-        options?: never;
-        head?: never;
-        /** Update current user basics */
-        patch: operations["updateMe"];
-        trace?: never;
-    };
-    "/v1/me/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Complete onboarding wizard (role, goals, resume seed) */
-        post: operations["completeOnboarding"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get latest data export job status / download URL */
-        get: operations["getDataExportStatus"];
-        put?: never;
-        /** Request GDPR-style personal data export archive */
-        post: operations["requestDataExport"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/ai-quotas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List AI feature quotas for current user */
-        get: operations["getMyAiQuotas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -84,7 +30,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clerk lifecycle webhook (Svix-signed) */
+        /** Clerk user sync webhook */
         post: operations["clerkWebhook"];
         delete?: never;
         options?: never;
@@ -99,358 +45,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get authenticated user's profile */
-        get: operations["getMyProfile"];
-        /** Replace profile (full update) */
-        put: operations["replaceMyProfile"];
+        /** Get my profile (Unstop-style) */
+        get: operations["getProfile"];
+        /** Create or replace profile */
+        put: operations["upsertProfile"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Partial profile update (sectioned inline edit) */
-        patch: operations["patchMyProfile"];
+        /** Partial profile update */
+        patch: operations["patchProfile"];
         trace?: never;
     };
-    "/v1/profile/completeness": {
+    "/v1/analyses": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get profile completeness meter breakdown */
-        get: operations["getProfileCompleteness"];
+        /** List my resume analyses */
+        get: operations["listAnalyses"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/profile/autofill": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Prefill profile fields from a parsed/confirmed resume */
-        post: operations["autofillProfileFromResume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/profiles/{slug}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Public / unlisted profile by slug */
-        get: operations["getPublicProfile"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/skills/taxonomy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Browse skill taxonomy (paginated) */
-        get: operations["listSkillTaxonomy"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/skills/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Skill autocomplete / entity linking search */
-        get: operations["searchSkills"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resume-uploads": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List resume upload/parse versions for current user */
-        get: operations["listResumeUploads"];
-        put?: never;
-        /** Initiate signed upload to object storage */
-        post: operations["initiateResumeUpload"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resume-uploads/{uploadId}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark PUT complete and enqueue async parse pipeline */
-        post: operations["completeResumeUpload"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resume-uploads/{uploadId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get upload + parse status / parsed payload */
-        get: operations["getResumeUpload"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resume-uploads/{uploadId}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Review screen: accept/correct parsed data and create Resume version */
-        post: operations["confirmParsedResume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List user's resumes (multiple versions / tailored copies) */
-        get: operations["listResumes"];
-        put?: never;
-        /** Create resume from scratch, profile, or upload */
-        post: operations["createResume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get resume by id */
-        get: operations["getResume"];
-        /** Full replace of resume JSON (source of truth) */
-        put: operations["replaceResume"];
-        post?: never;
-        /** Delete resume version */
-        delete: operations["deleteResume"];
-        options?: never;
-        head?: never;
-        /** Partial resume update */
-        patch: operations["patchResume"];
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Duplicate resume as a new version */
-        post: operations["duplicateResume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/tailor": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create tailored resume copy for a job */
-        post: operations["tailorResumeForJob"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Export PDF (headless Chromium) or DOCX */
-        post: operations["exportResume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/one-page-fit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One-page fit indicator for current layout */
-        get: operations["getResumeOnePageFit"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resume-templates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List available resume templates */
-        get: operations["listResumeTemplates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/ai/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** AI assist: professional summary generator */
-        post: operations["generateResumeSummary"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/ai/improve-bullet": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** AI assist: bullet improver (STAR/XYZ) */
-        post: operations["improveResumeBullet"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/ai/suggest-skills": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** AI assist: skill suggestions */
-        post: operations["suggestResumeSkills"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/resumes/{resumeId}/analyses": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List analyses + score history for a resume */
-        get: operations["listResumeAnalyses"];
-        put?: never;
-        /** Run ATS + content quality analysis (optional JD targeting) */
-        post: operations["createResumeAnalysis"];
+        /**
+         * Analyze resume via file upload OR pasted text → score + insights
+         * @description Send either multipart file (PDF/DOCX) as `file`, or JSON `{ text }` for paste. Not both required.
+         */
+        post: operations["analyzeResume"];
         delete?: never;
         options?: never;
         head?: never;
@@ -464,59 +85,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get analysis by id (dashboard payload) */
+        /** Get one analysis */
         get: operations["getAnalysis"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/analyses/{analysisId}/jd-match": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** JD-targeted match score, missing keywords, gap list, heatmap */
-        post: operations["runJdMatch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/analyses/{analysisId}/rewrites": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Accept/reject suggested bullet rewrites (side-by-side review) */
-        post: operations["decideBulletRewrites"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/score-history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Score history across all resume versions */
-        get: operations["getMyScoreHistory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -532,11 +102,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search/list jobs with filters (Postgres FTS → Meilisearch later) */
-        get: operations["searchJobs"];
+        /** Job listings with filters */
+        get: operations["listJobs"];
         put?: never;
-        /** Recruiter: create job posting */
-        post: operations["createJob"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -554,100 +123,10 @@ export interface paths {
         get: operations["getJob"];
         put?: never;
         post?: never;
-        /** Recruiter: soft-delete / remove job */
-        delete: operations["deleteJob"];
-        options?: never;
-        head?: never;
-        /** Recruiter: update job */
-        patch: operations["updateJob"];
-        trace?: never;
-    };
-    "/v1/jobs/{jobId}/save": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Bookmark / save a job */
-        post: operations["saveJob"];
-        /** Remove saved job */
-        delete: operations["unsaveJob"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/jobs/saved": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List saved jobs */
-        get: operations["listSavedJobs"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/v1/jobs/{jobId}/apply": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Apply to job (creates application in applied state) */
-        post: operations["applyToJob"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/job-alerts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List job alerts */
-        get: operations["listJobAlerts"];
-        put?: never;
-        /** Create job alert */
-        post: operations["createJobAlert"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/job-alerts/{alertId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete job alert */
-        delete: operations["deleteJobAlert"];
-        options?: never;
-        head?: never;
-        /** Update job alert */
-        patch: operations["updateJobAlert"];
         trace?: never;
     };
     "/v1/recommendations": {
@@ -657,42 +136,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** For-you feed (hybrid retrieval + ranking) */
+        /** Top 4 job recommendations (Internshala-style) */
         get: operations["getRecommendations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/recommendations/{jobId}/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Log view/save/apply/dismiss/thumbs for re-ranking */
-        post: operations["submitRecommendationFeedback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/recommendations/skill-gaps": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Top missing skills across recommended jobs + learning links */
-        get: operations["getSkillGaps"];
         put?: never;
         post?: never;
         delete?: never;
@@ -708,10 +153,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Kanban board data: applications by status */
+        /** My applications (and saved jobs) */
         get: operations["listApplications"];
         put?: never;
-        post?: never;
+        /** Save or apply to a job */
+        post: operations["createApplication"];
         delete?: never;
         options?: never;
         head?: never;
@@ -725,1518 +171,228 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get application detail */
-        get: operations["getApplication"];
+        get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove saved/application entry */
+        delete: operations["deleteApplication"];
         options?: never;
         head?: never;
-        /** Update status / notes / resume version */
+        /** Update application status / notes */
         patch: operations["updateApplication"];
-        trace?: never;
-    };
-    "/v1/applications/{applicationId}/notes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add note to application */
-        post: operations["addApplicationNote"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/applications/{applicationId}/reminders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Schedule reminder */
-        post: operations["addApplicationReminder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/applications/{applicationId}/timeline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Timeline of status/notes/email-detected events */
-        get: operations["getApplicationTimeline"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** In-app notification center */
-        get: operations["listNotifications"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/notifications/{notificationId}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark one notification read */
-        post: operations["markNotificationRead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/notifications/read-all": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mark all notifications read */
-        post: operations["markAllNotificationsRead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/notification-preferences": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get notification preference controls */
-        get: operations["getNotificationPreferences"];
-        /** Update notification preferences */
-        put: operations["updateNotificationPreferences"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/company": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get recruiter's company profile */
-        get: operations["getMyCompany"];
-        /** Update company profile */
-        put: operations["updateMyCompany"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/company/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List jobs for recruiter's company */
-        get: operations["listCompanyJobs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/jobs/{jobId}/applicants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Ranked applicants by match score */
-        get: operations["listJobApplicants"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/jobs/{jobId}/applicants/{applicationId}/shortlist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add applicant to shortlist */
-        post: operations["shortlistApplicant"];
-        /** Remove from shortlist */
-        delete: operations["unshortlistApplicant"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/recruiter/candidates/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Candidate search ranked by match to query/job */
-        get: operations["searchCandidates"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/users": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** User management list */
-        get: operations["adminListUsers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/users/{userId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update roles, suspension, AI quota */
-        patch: operations["adminUpdateUser"];
-        trace?: never;
-    };
-    "/v1/admin/jobs/moderation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Jobs pending moderation / review queue */
-        get: operations["adminListJobsForModeration"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/jobs/{jobId}/moderate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve/reject/feature/expire a job */
-        post: operations["adminModerateJob"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/scrapers/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Scraper / ingestion health dashboard */
-        get: operations["adminGetScraperHealth"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/feature-flags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List feature flags */
-        get: operations["adminListFeatureFlags"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/feature-flags/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Create or update a feature flag */
-        put: operations["adminUpsertFeatureFlag"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/analytics/llm-usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** LLM cost/usage tracking (global + top users) */
-        get: operations["adminGetLlmUsage"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {string} */
-        ErrorCode: "bad_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "validation_error" | "rate_limited" | "quota_exceeded" | "unsupported_media_type" | "payload_too_large" | "processing_failed" | "internal_error";
-        ErrorDetail: {
-            /** @description JSON Pointer or field path */
-            path: string;
-            message: string;
-            code?: string;
-        };
         ErrorResponse: {
             error: {
-                code: components["schemas"]["ErrorCode"];
+                code: string;
                 message: string;
-                details?: components["schemas"]["ErrorDetail"][];
-                /** Format: uuid */
-                requestId?: string;
-                retryAfterSeconds?: number;
             };
-        };
-        /**
-         * @description CUID or stable public id
-         * @example clx1abc2def3ghi4jkl5
-         */
-        Id: string;
-        /**
-         * Format: date-time
-         * @example 2026-10-30T08:00:00.000Z
-         */
-        DateTime: string;
-        /**
-         * Format: date
-         * @example 2024-06-01
-         */
-        DateOnly: string;
-        /** Format: uri */
-        Url: string;
-        /** Format: email */
-        Email: string;
-        MoneyAmount: {
-            /** @example USD */
-            currency: string;
-            /** @example 120000 */
-            amount: number;
-        };
-        SalaryRange: {
-            min?: components["schemas"]["MoneyAmount"];
-            max?: components["schemas"]["MoneyAmount"];
-            /**
-             * @default year
-             * @enum {string}
-             */
-            period: "year" | "month" | "hour" | "day" | "week";
-            /** @example $100k–$140k / year */
-            display?: string;
-        };
-        PaginationMeta: {
-            page: number;
-            pageSize: number;
-            totalItems: number;
-            totalPages: number;
-            nextCursor?: string | null;
-        };
-        CursorPage: {
-            items: unknown[];
-            nextCursor: string | null;
-            hasMore?: boolean;
-        };
-        /** @enum {string} */
-        UserRole: "candidate" | "recruiter" | "admin";
-        /** @enum {string} */
-        OnboardingStatus: "not_started" | "in_progress" | "completed";
-        User: {
-            id: components["schemas"]["Id"];
-            clerkId: string;
-            email: components["schemas"]["Email"];
-            name?: string | null;
-            /** Format: uri */
-            imageUrl?: string | null;
-            roles: components["schemas"]["UserRole"][];
-            primaryRole?: components["schemas"]["UserRole"];
-            onboardingStatus: components["schemas"]["OnboardingStatus"];
-            emailVerified?: boolean;
-            createdAt: components["schemas"]["DateTime"];
-            updatedAt: components["schemas"]["DateTime"];
-        };
-        UpdateMeRequest: {
-            name?: string;
-            /** Format: uri */
-            imageUrl?: string | null;
-            primaryRole?: components["schemas"]["UserRole"];
-        };
-        OnboardingGoals: {
-            targetRoles?: string[];
-            targetLocations?: string[];
-            workplacePreference?: ("remote" | "hybrid" | "onsite")[];
-            jobTypes?: ("full_time" | "part_time" | "contract" | "internship" | "temporary")[];
-            salaryExpectation?: components["schemas"]["SalaryRange"];
-            noticePeriodDays?: number | null;
-            willingToRelocate?: boolean;
-        };
-        CompleteOnboardingRequest: {
-            role: components["schemas"]["UserRole"];
-            goals?: components["schemas"]["OnboardingGoals"];
-            /** @description Optional parsed upload to seed profile */
-            resumeUploadId?: string | null;
-            /** @default false */
-            startFresh: boolean;
-            consent?: {
-                /** @description Consent for LLM processing of resume/profile PII */
-                modelProcessing: boolean;
-                privacyPolicyAcceptedAt: components["schemas"]["DateTime"];
-                /** @default false */
-                marketingEmails: boolean;
-            };
-        };
-        DataExportJob: {
-            id: components["schemas"]["Id"];
-            /** @enum {string} */
-            status: "queued" | "processing" | "ready" | "failed" | "expired";
-            /** Format: uri */
-            downloadUrl?: string | null;
-            /** Format: date-time */
-            expiresAt?: string | null;
-            createdAt: components["schemas"]["DateTime"];
-            /** Format: date-time */
-            completedAt?: string | null;
-        };
-        DeleteAccountRequest: {
-            /**
-             * @description Must equal DELETE_MY_ACCOUNT
-             * @constant
-             */
-            confirmation: "DELETE_MY_ACCOUNT";
-            reason?: string;
-        };
-        /** @description Passthrough Clerk/Svix webhook envelope; verified via Svix headers */
-        ClerkWebhookEvent: {
-            /** @enum {string} */
-            type: "user.created" | "user.updated" | "user.deleted" | "session.created" | "session.ended";
-            data: {
-                [key: string]: unknown;
-            };
-            object?: string;
-        };
-        /** @enum {string} */
-        ProfileVisibility: "private" | "unlisted" | "public";
-        EducationItem: {
-            id: components["schemas"]["Id"];
-            institution: string;
-            degree: string;
-            fieldOfStudy?: string | null;
-            location?: string | null;
-            /** Format: date */
-            startDate?: string | null;
-            /** Format: date */
-            endDate?: string | null;
-            /** @default false */
-            isCurrent: boolean;
-            gpa?: string | null;
-            description?: string | null;
-            highlights?: string[];
-        };
-        ExperienceItem: {
-            id: components["schemas"]["Id"];
-            company: string;
-            title: string;
-            location?: string | null;
-            /** @enum {string|null} */
-            employmentType?: "full_time" | "part_time" | "contract" | "internship" | "freelance" | null;
-            /** Format: date */
-            startDate?: string | null;
-            /** Format: date */
-            endDate?: string | null;
-            /** @default false */
-            isCurrent: boolean;
-            bullets?: string[];
-            skills?: string[];
-        };
-        ProjectItem: {
-            id: components["schemas"]["Id"];
-            name: string;
-            description?: string | null;
-            /** Format: uri */
-            url?: string | null;
-            /** Format: uri */
-            repoUrl?: string | null;
-            /** Format: date */
-            startDate?: string | null;
-            /** Format: date */
-            endDate?: string | null;
-            bullets?: string[];
-            skills?: string[];
-        };
-        CertificationItem: {
-            id: components["schemas"]["Id"];
-            name: string;
-            issuer?: string | null;
-            /** Format: date */
-            issueDate?: string | null;
-            /** Format: date */
-            expiryDate?: string | null;
-            credentialId?: string | null;
-            /** Format: uri */
-            credentialUrl?: string | null;
-        };
-        AchievementItem: {
-            id: components["schemas"]["Id"];
-            title: string;
-            description?: string | null;
-            /** Format: date */
-            date?: string | null;
-            /** Format: uri */
-            url?: string | null;
-        };
-        ProfileLinks: {
-            /** Format: uri */
-            github?: string | null;
-            /** Format: uri */
-            linkedin?: string | null;
-            /** Format: uri */
-            portfolio?: string | null;
-            /** Format: uri */
-            website?: string | null;
-            /** Format: uri */
-            twitter?: string | null;
-            other?: {
-                label: string;
-                /** Format: uri */
-                url: string;
-            }[];
-        };
-        JobPreferences: {
-            roles?: string[];
-            locations?: string[];
-            /**
-             * @default any
-             * @enum {string}
-             */
-            remote: "remote_only" | "hybrid_ok" | "onsite_ok" | "any";
-            salary?: components["schemas"]["SalaryRange"];
-            jobTypes?: ("full_time" | "part_time" | "contract" | "internship" | "temporary")[];
-            noticePeriodDays?: number | null;
-            seniority?: ("intern" | "junior" | "mid" | "senior" | "staff" | "principal" | "lead" | "manager" | "director" | "executive")[];
-        };
-        NormalizedSkill: {
-            id: components["schemas"]["Id"];
-            /** @description Display / raw mention */
-            name: string;
-            /**
-             * @description Taxonomy canonical label
-             * @example React
-             */
-            canonicalName: string;
-            taxonomyId?: string | null;
-            /** @enum {string|null} */
-            category?: "language" | "framework" | "tool" | "cloud" | "soft" | "domain" | "other" | null;
-            /** @enum {string|null} */
-            proficiency?: "beginner" | "intermediate" | "advanced" | "expert" | null;
-            yearsExperience?: number | null;
-            aliases?: string[];
-        };
-        CompletenessBreakdown: {
-            /** @enum {string} */
-            section: "basics" | "summary" | "experience" | "education" | "skills" | "projects" | "certifications" | "links" | "preferences";
-            weight: number;
-            score: number;
-            maxScore: number;
-            missing: string[];
-        };
-        ProfileCompleteness: {
-            score: number;
-            maxScore: number;
-            percent: number;
-            sections: components["schemas"]["CompletenessBreakdown"][];
-            suggestions?: string[];
-        };
-        Profile: {
-            id: components["schemas"]["Id"];
-            userId: components["schemas"]["Id"];
-            /** @example alex-chen */
-            slug: string;
-            visibility: components["schemas"]["ProfileVisibility"];
-            fullName: string;
-            headline?: string | null;
-            about?: string | null;
-            location?: string | null;
-            /** Format: email */
-            email?: string | null;
-            phone?: string | null;
-            skills: components["schemas"]["NormalizedSkill"][];
-            education: components["schemas"]["EducationItem"][];
-            experience: components["schemas"]["ExperienceItem"][];
-            projects: components["schemas"]["ProjectItem"][];
-            certifications: components["schemas"]["CertificationItem"][];
-            achievements: components["schemas"]["AchievementItem"][];
-            links: components["schemas"]["ProfileLinks"];
-            preferences: components["schemas"]["JobPreferences"];
-            completeness: components["schemas"]["ProfileCompleteness"];
-            syncedWithResumeId?: string | null;
-            /** Format: date-time */
-            lastSyncedAt?: string | null;
-            createdAt: components["schemas"]["DateTime"];
-            updatedAt: components["schemas"]["DateTime"];
-        };
-        PublicProfile: {
-            slug: string;
-            fullName: string;
-            headline?: string | null;
-            about?: string | null;
-            location?: string | null;
-            /** @enum {string} */
-            visibility: "unlisted" | "public";
-            skills: components["schemas"]["NormalizedSkill"][];
-            experience: components["schemas"]["ExperienceItem"][];
-            education: components["schemas"]["EducationItem"][];
-            projects: components["schemas"]["ProjectItem"][];
-            certifications?: components["schemas"]["CertificationItem"][];
-            achievements?: components["schemas"]["AchievementItem"][];
-            links?: components["schemas"]["ProfileLinks"];
-        };
-        UpdateProfileRequest: {
-            slug?: string;
-            visibility?: components["schemas"]["ProfileVisibility"];
-            fullName?: string;
-            headline?: string | null;
-            about?: string | null;
-            location?: string | null;
-            /** Format: email */
-            email?: string | null;
-            phone?: string | null;
-            skills?: components["schemas"]["NormalizedSkill"][];
-            education?: components["schemas"]["EducationItem"][];
-            experience?: components["schemas"]["ExperienceItem"][];
-            projects?: components["schemas"]["ProjectItem"][];
-            certifications?: components["schemas"]["CertificationItem"][];
-            achievements?: components["schemas"]["AchievementItem"][];
-            links?: components["schemas"]["ProfileLinks"];
-            preferences?: components["schemas"]["JobPreferences"];
-        };
-        AutofillFromResumeRequest: {
-            resumeId: components["schemas"]["Id"];
-            /**
-             * @default replace_empty
-             * @enum {string}
-             */
-            mergeStrategy: "replace_empty" | "replace_all" | "merge";
-            sections?: ("basics" | "skills" | "experience" | "education" | "projects" | "certifications" | "links")[];
-        };
-        SkillTaxonomyEntry: {
-            id: components["schemas"]["Id"];
-            canonicalName: string;
-            aliases?: string[];
-            category?: string | null;
-            parentId?: string | null;
-        };
-        /** @enum {string} */
-        ResumeFileFormat: "pdf" | "docx";
-        /** @enum {string} */
-        ParseJobStatus: "pending_upload" | "uploaded" | "queued" | "extracting_text" | "ocr_fallback" | "llm_extracting" | "normalizing_skills" | "awaiting_review" | "confirmed" | "failed";
-        InitiateUploadRequest: {
-            fileName: string;
-            /** @enum {string} */
-            contentType: "application/pdf" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            /** @description Max 15MB */
-            byteSize: number;
-            sha256: string;
-            /** @default true */
-            consentModelProcessing: boolean;
-        };
-        InitiateUploadResponse: {
-            uploadId: components["schemas"]["Id"];
-            /**
-             * Format: uri
-             * @description Signed PUT URL to object storage
-             */
-            uploadUrl: string;
-            /** @description Required headers when PUT-ing the file */
-            headers: {
-                [key: string]: string;
-            };
-            expiresAt: components["schemas"]["DateTime"];
-        };
-        /** @description LLM-extracted resume JSON validated with Zod on the server */
-        ParsedResumeData: {
-            fullName?: string | null;
-            title?: string | null;
-            /** Format: email */
-            email?: string | null;
-            phone?: string | null;
-            location?: string | null;
-            summary?: string | null;
-            links?: components["schemas"]["ProfileLinks"];
-            skills?: components["schemas"]["NormalizedSkill"][];
-            experience?: components["schemas"]["ExperienceItem"][];
-            education?: components["schemas"]["EducationItem"][];
-            projects?: components["schemas"]["ProjectItem"][];
-            certifications?: components["schemas"]["CertificationItem"][];
-            achievements?: components["schemas"]["AchievementItem"][];
-            rawWarnings?: string[];
-        };
-        ResumeUpload: {
-            id: components["schemas"]["Id"];
-            status: components["schemas"]["ParseJobStatus"];
-            fileName: string;
-            contentType: string;
-            byteSize: number;
-            format?: components["schemas"]["ResumeFileFormat"];
-            storageKey?: string | null;
-            /** @enum {string|null} */
-            textExtractionMethod?: "pdf_text" | "docx_text" | "ocr" | null;
-            extractedTextPreview?: string | null;
-            parsed?: components["schemas"]["ParsedResumeData"] | null;
-            parseErrors?: string[];
-            /** @description Set after user confirms review → creates Resume version */
-            resumeId?: string | null;
-            versionLabel?: string | null;
-            createdAt: components["schemas"]["DateTime"];
-            updatedAt?: components["schemas"]["DateTime"];
-            /** Format: date-time */
-            completedAt?: string | null;
-        };
-        ConfirmParsedResumeRequest: {
-            parsed: components["schemas"]["ParsedResumeData"];
-            /** @default true */
-            createResume: boolean;
-            /** @default v1 - Original (Uploaded) */
-            versionName: string;
-            /** @default true */
-            setAsCurrent: boolean;
-            /** @default true */
-            autofillProfile: boolean;
-        };
-        /** @enum {string} */
-        ResumeTemplateId: "ats_classic" | "ats_modern" | "compact" | "executive" | "two_column_safe";
-        ResumeLayoutSettings: {
-            templateId?: components["schemas"]["ResumeTemplateId"];
-            /**
-             * @default calibri
-             * @enum {string}
-             */
-            fontFamily: "georgia" | "times" | "calibri" | "arial" | "garamond" | "helvetica";
-            /** @default 11 */
-            fontSizePt: number;
-            /** @default 1.15 */
-            lineSpacing: number;
-            /** @default 0.6 */
-            marginInches: number;
-            sectionOrder?: ("summary" | "skills" | "experience" | "education" | "projects" | "certifications" | "achievements")[];
-            /** @default false */
-            showPhoto: boolean;
-            /** @default #1F2937 */
-            colorAccent: string;
-        };
-        OnePageFit: {
-            fitsOnePage: boolean;
-            estimatedPages: number;
-            overflowPercent: number;
-            suggestions?: string[];
-        };
-        Resume: {
-            id: components["schemas"]["Id"];
-            userId: components["schemas"]["Id"];
-            versionNumber: number;
-            versionName: string;
-            isCurrent: boolean;
-            tailoredForJobId?: string | null;
-            sourceUploadId?: string | null;
-            parentResumeId?: string | null;
-            fullName: string;
-            title: string;
-            email: components["schemas"]["Email"];
-            phone?: string | null;
-            location?: string | null;
-            summary?: string | null;
-            links?: components["schemas"]["ProfileLinks"];
-            skills: string[];
-            normalizedSkills?: components["schemas"]["NormalizedSkill"][];
-            experience: components["schemas"]["ExperienceItem"][];
-            education: components["schemas"]["EducationItem"][];
-            projects: components["schemas"]["ProjectItem"][];
-            certifications: string[];
-            certificationItems?: components["schemas"]["CertificationItem"][];
-            achievements?: components["schemas"]["AchievementItem"][];
-            layout: components["schemas"]["ResumeLayoutSettings"];
-            onePageFit?: components["schemas"]["OnePageFit"];
-            createdAt: components["schemas"]["DateTime"];
-            updatedAt: components["schemas"]["DateTime"];
-        };
-        CreateResumeRequest: {
-            versionName: string;
-            /** @default false */
-            setAsCurrent: boolean;
-            fullName: string;
-            title: string;
-            email: components["schemas"]["Email"];
-            phone?: string | null;
-            location?: string | null;
-            summary?: string | null;
-            links?: components["schemas"]["ProfileLinks"];
-            skills?: string[];
-            experience?: components["schemas"]["ExperienceItem"][];
-            education?: components["schemas"]["EducationItem"][];
-            projects?: components["schemas"]["ProjectItem"][];
-            certifications?: string[];
-            layout?: components["schemas"]["ResumeLayoutSettings"];
-            /** @default false */
-            fromProfile: boolean;
-            fromUploadId?: string | null;
-        };
-        UpdateResumeRequest: {
-            versionName?: string;
-            isCurrent?: boolean;
-            fullName?: string;
-            title?: string;
-            email?: components["schemas"]["Email"];
-            phone?: string | null;
-            location?: string | null;
-            summary?: string | null;
-            links?: components["schemas"]["ProfileLinks"];
-            skills?: string[];
-            experience?: components["schemas"]["ExperienceItem"][];
-            education?: components["schemas"]["EducationItem"][];
-            projects?: components["schemas"]["ProjectItem"][];
-            certifications?: string[];
-            certificationItems?: components["schemas"]["CertificationItem"][];
-            achievements?: components["schemas"]["AchievementItem"][];
-            layout?: components["schemas"]["ResumeLayoutSettings"];
-        };
-        TailorResumeRequest: {
-            jobId: components["schemas"]["Id"];
-            versionName?: string;
-            /** @default true */
-            includeAiRewrites: boolean;
-        };
-        ExportResumeRequest: {
-            /** @enum {string} */
-            format: "pdf" | "docx";
-            /** @default true */
-            atsSafe: boolean;
-            templateId?: components["schemas"]["ResumeTemplateId"];
-        };
-        ExportResumeResponse: {
-            /** Format: uri */
-            downloadUrl: string;
-            /** @enum {string} */
-            format: "pdf" | "docx";
-            byteSize?: number;
-            expiresAt: components["schemas"]["DateTime"];
-        };
-        ResumeTemplate: {
-            id: components["schemas"]["ResumeTemplateId"];
-            name: string;
-            description?: string;
-            atsSafe: boolean;
-            /** Format: uri */
-            previewImageUrl: string;
-        };
-        AiSummaryRequest: {
-            targetRole?: string;
-            /**
-             * @default professional
-             * @enum {string}
-             */
-            tone: "professional" | "confident" | "concise";
-            /** @default 70 */
-            maxWords: number;
-        };
-        AiSummaryResponse: {
-            summary: string;
-            alternatives: string[];
-            tokensUsed?: number;
-        };
-        AiImproveBulletRequest: {
-            bullet: string;
-            experienceId?: string | null;
-            /**
-             * @default xyz
-             * @enum {string}
-             */
-            format: "star" | "xyz";
-            jobDescription?: string | null;
-        };
-        AiImproveBulletResponse: {
-            original: string;
-            suggestions: {
-                text: string;
-                /** @enum {string} */
-                format: "star" | "xyz";
-                rationale?: string;
-            }[];
-            tokensUsed?: number;
-        };
-        AiSuggestSkillsRequest: {
-            jobId?: string | null;
-            jobDescription?: string | null;
-            /** @default 10 */
-            limit: number;
-        };
-        AiSuggestSkillsResponse: {
-            suggestions: {
-                skill: components["schemas"]["NormalizedSkill"];
-                reason: string;
-                alreadyPresent: boolean;
-            }[];
-            tokensUsed?: number;
-        };
-        /** @enum {string} */
-        AnalysisSeverity: "info" | "low" | "medium" | "high" | "critical";
-        /** @enum {string} */
-        AtsRubricCategory: "format_parseability" | "section_presence" | "keyword_match" | "length" | "contact_info" | "date_consistency" | "impact" | "brevity" | "skills";
-        AtsCategoryScore: {
-            category: components["schemas"]["AtsRubricCategory"];
-            score: number;
-            maxScore: number;
-            weight: number;
-            notes: string[];
-        };
-        AnalysisIssue: {
-            id: components["schemas"]["Id"];
-            severity: components["schemas"]["AnalysisSeverity"];
-            category: components["schemas"]["AtsRubricCategory"];
-            title: string;
-            message: string;
-            location?: {
-                section?: string;
-                experienceId?: string | null;
-                bulletIndex?: number | null;
-            };
-            suggestion?: string | null;
-        };
-        ContentQualityFlags: {
-            weakVerbs?: string[];
-            missingMetrics?: string[];
-            vagueBullets?: string[];
-            repetition?: string[];
-            buzzwords?: string[];
-        };
-        BulletRewrite: {
-            id: components["schemas"]["Id"];
-            experienceId?: string | null;
-            bulletIndex?: number | null;
-            original: string;
-            suggested: string;
-            /** @enum {string} */
-            format: "star" | "xyz";
-            rationale?: string | null;
-            /** @enum {string} */
-            status: "pending" | "accepted" | "rejected";
-        };
-        JdMatchResult: {
-            matchScore: number;
-            jobId?: string | null;
-            jobTitle?: string | null;
-            matchedKeywords: {
-                keyword: string;
-                countInResume: number;
-                countInJd: number;
-            }[];
-            missingKeywords: string[];
-            gaps: {
-                /** @enum {string} */
-                type: "skill" | "experience" | "education" | "certification" | "other";
-                description: string;
-                severity?: components["schemas"]["AnalysisSeverity"];
-            }[];
-            keywordHeatmap?: {
-                keyword: string;
-                weight: number;
-                present: boolean;
-            }[];
-        };
-        ResumeAnalysis: {
-            id: components["schemas"]["Id"];
-            resumeId: components["schemas"]["Id"];
-            overallScore: number;
-            atsScore: number;
-            impactScore: number;
-            brevityScore: number;
-            skillsScore: number;
-            keySummary?: string;
-            rubric: components["schemas"]["AtsCategoryScore"][];
-            issues: components["schemas"]["AnalysisIssue"][];
-            contentQuality?: components["schemas"]["ContentQualityFlags"];
-            rewrites: components["schemas"]["BulletRewrite"][];
-            jdMatch?: components["schemas"]["JdMatchResult"] | null;
-            targetRoles?: string[];
-            recommendedJobIds?: string[];
-            /** @description LLM model used */
-            model?: string;
-            tokensUsed?: number;
-            createdAt: components["schemas"]["DateTime"];
-        };
-        CreateAnalysisRequest: {
-            /** @default true */
-            generateRewrites: boolean;
-            /**
-             * @default xyz
-             * @enum {string}
-             */
-            rewriteFormat: "star" | "xyz";
-            jobId?: string | null;
-            jobDescription?: string | null;
-        };
-        JdMatchRequest: {
-            jobId?: string | null;
-            jobDescription?: string | null;
-        };
-        RewriteDecisionRequest: {
-            rewriteIds: components["schemas"]["Id"][];
-            /** @enum {string} */
-            decision: "accepted" | "rejected";
-            /**
-             * @description When accepted, mutate resume bullets
-             * @default true
-             */
-            applyToResume: boolean;
-        };
-        ScoreHistoryPoint: {
-            analysisId: components["schemas"]["Id"];
-            resumeId: components["schemas"]["Id"];
-            versionName: string;
-            overallScore: number;
-            atsScore: number;
-            impactScore?: number;
-            brevityScore?: number;
-            skillsScore?: number;
-            createdAt: components["schemas"]["DateTime"];
-        };
-        /** @enum {string} */
-        WorkplaceType: "remote" | "hybrid" | "onsite";
-        /** @enum {string} */
-        JobType: "full_time" | "part_time" | "contract" | "internship" | "temporary";
-        /** @enum {string} */
-        JobSeniority: "intern" | "junior" | "mid" | "senior" | "staff" | "principal" | "lead" | "manager" | "director" | "executive" | "unknown";
-        /** @enum {string} */
-        JobSource: "manual" | "recruiter" | "adzuna" | "jooble" | "remoteok" | "greenhouse" | "lever" | "ashby" | "company_scrape" | "other";
-        /** @enum {string} */
-        JobStatus: "draft" | "published" | "expired" | "filled" | "removed" | "pending_moderation";
-        Job: {
-            id: components["schemas"]["Id"];
-            title: string;
-            company: string;
-            companyLogo?: string | null;
-            companyId?: string | null;
-            location: string;
-            locations?: string[];
-            workplaceType: components["schemas"]["WorkplaceType"];
-            jobType: components["schemas"]["JobType"];
-            seniority?: components["schemas"]["JobSeniority"];
-            salary?: components["schemas"]["SalaryRange"];
-            salaryDisplay?: string | null;
-            /** @example Senior (4-7 yrs) */
-            experienceLabel?: string | null;
-            category?: string | null;
-            tags?: string[];
-            skills?: components["schemas"]["NormalizedSkill"][];
-            /** @default false */
-            featured: boolean;
-            department?: string | null;
-            applicantCount?: number;
-            description: string;
-            responsibilities?: string[];
-            requirements?: string[];
-            benefits?: string[];
-            /** Format: uri */
-            applyUrl?: string | null;
-            source: components["schemas"]["JobSource"];
-            /** Format: uri */
-            sourceUrl?: string | null;
-            externalId?: string | null;
-            dedupeHash?: string | null;
-            status: components["schemas"]["JobStatus"];
-            /** Format: date-time */
-            expiresAt?: string | null;
-            postedAt: components["schemas"]["DateTime"];
-            createdAt: components["schemas"]["DateTime"];
-            updatedAt: components["schemas"]["DateTime"];
-            /** @description Present when requested for authenticated candidate */
-            matchPercent?: number | null;
-            saved?: boolean | null;
-            applied?: boolean | null;
-        };
-        JobListResponse: {
-            items: components["schemas"]["Job"][];
-            pagination: components["schemas"]["PaginationMeta"];
-            facets?: {
-                workplaceType?: {
-                    [key: string]: number;
-                };
-                jobType?: {
-                    [key: string]: number;
-                };
-                seniority?: {
-                    [key: string]: number;
-                };
-                category?: {
-                    [key: string]: number;
-                };
-            };
-        };
-        CreateJobRequest: {
-            title: string;
-            company: string;
-            companyLogo?: string | null;
-            location: string;
-            locations?: string[];
-            workplaceType: components["schemas"]["WorkplaceType"];
-            jobType: components["schemas"]["JobType"];
-            seniority?: components["schemas"]["JobSeniority"];
-            salary?: components["schemas"]["SalaryRange"];
-            experienceLabel?: string | null;
-            category?: string | null;
-            tags?: string[];
-            department?: string | null;
-            description: string;
-            responsibilities?: string[];
-            requirements?: string[];
-            benefits?: string[];
-            /** Format: uri */
-            applyUrl?: string | null;
-            /**
-             * @default draft
-             * @enum {string}
-             */
-            status: "draft" | "published";
-            /** Format: date-time */
-            expiresAt?: string | null;
-            /** @default false */
-            featured: boolean;
-        };
-        UpdateJobRequest: components["schemas"]["CreateJobRequest"] & {
-            status?: components["schemas"]["JobStatus"];
-        };
-        ApplyToJobRequest: {
-            resumeId?: string | null;
-            coverLetter?: string | null;
-            notes?: string | null;
-            /**
-             * @description User applied via external ATS; track only
-             * @default false
-             */
-            externalApply: boolean;
-        };
-        JobAlert: {
-            id: components["schemas"]["Id"];
-            name: string;
-            query: string;
-            filters?: {
-                location?: string;
-                workplaceType?: components["schemas"]["WorkplaceType"][];
-                jobType?: components["schemas"]["JobType"][];
-                skills?: string[];
-                salaryMin?: number;
-                postedWithinDays?: number;
-            };
-            /** @enum {string} */
-            frequency: "instant" | "daily" | "weekly";
-            active: boolean;
-            /** Format: date-time */
-            lastSentAt?: string | null;
-            createdAt: components["schemas"]["DateTime"];
-        };
-        CreateJobAlertRequest: {
-            name: string;
-            query?: string;
-            filters?: {
-                location?: string;
-                workplaceType?: components["schemas"]["WorkplaceType"][];
-                jobType?: components["schemas"]["JobType"][];
-                skills?: string[];
-                salaryMin?: number;
-                postedWithinDays?: number;
-            };
-            /** @enum {string} */
-            frequency: "instant" | "daily" | "weekly";
-        };
-        RecommendationReason: {
-            /** @enum {string} */
-            type: "skill_overlap" | "embedding_similarity" | "preference_fit" | "seniority_fit" | "recency" | "salary_fit";
-            label: string;
-            detail?: string | null;
-            weight?: number;
-        };
-        JobRecommendation: {
-            job: components["schemas"]["Job"];
-            score: number;
-            matchPercent?: number;
-            reasons: components["schemas"]["RecommendationReason"][];
-            matchedSkills: string[];
-            missingSkills: string[];
-            components?: {
-                skillOverlap?: number;
-                embeddingSimilarity?: number;
-                preferenceFit?: number;
-                seniorityFit?: number;
-                recency?: number;
-            };
-        };
-        RecommendationFeedbackRequest: {
-            /** @enum {string} */
-            action: "view" | "save" | "apply" | "dismiss" | "thumbs_up" | "thumbs_down";
-            reason?: string | null;
-        };
-        SkillGapItem: {
-            skill: components["schemas"]["NormalizedSkill"];
-            /** @description How many recommended jobs list this skill as missing */
-            frequency: number;
-            importance: number;
-            learningResources?: {
-                title: string;
-                /** Format: uri */
-                url: string;
-                provider?: string | null;
-            }[];
-        };
-        /** @enum {string} */
-        ApplicationStatus: "saved" | "applied" | "interview" | "offer" | "rejected";
-        ApplicationNote: {
-            id: components["schemas"]["Id"];
-            body: string;
-            createdAt: components["schemas"]["DateTime"];
-            /** Format: date-time */
-            updatedAt?: string | null;
-        };
-        ApplicationReminder: {
-            id: components["schemas"]["Id"];
-            remindAt: components["schemas"]["DateTime"];
-            message: string;
-            /** @enum {string} */
-            status: "scheduled" | "sent" | "cancelled";
-            createdAt?: components["schemas"]["DateTime"];
-        };
-        ApplicationTimelineEvent: {
-            id: components["schemas"]["Id"];
-            /** @enum {string} */
-            type: "created" | "status_changed" | "note_added" | "reminder_set" | "resume_attached" | "email_detected" | "manual_update";
-            fromStatus?: string | null;
-            toStatus?: string | null;
-            message?: string | null;
-            metadata?: {
-                [key: string]: unknown;
-            };
-            occurredAt: components["schemas"]["DateTime"];
-        };
-        JobApplication: {
-            id: components["schemas"]["Id"];
-            userId: components["schemas"]["Id"];
-            jobId: components["schemas"]["Id"];
-            job?: components["schemas"]["Job"];
-            resumeId?: string | null;
-            resumeVersion?: string | null;
-            status: components["schemas"]["ApplicationStatus"];
-            notes?: string | null;
-            noteItems?: components["schemas"]["ApplicationNote"][];
-            reminders?: components["schemas"]["ApplicationReminder"][];
-            coverLetter?: string | null;
-            appliedAt: components["schemas"]["DateTime"];
-            updatedAt: components["schemas"]["DateTime"];
-        };
-        UpdateApplicationRequest: {
-            status?: components["schemas"]["ApplicationStatus"];
-            notes?: string | null;
-            resumeId?: string | null;
-        };
-        CreateNoteRequest: {
-            body: string;
-        };
-        CreateReminderRequest: {
-            remindAt: components["schemas"]["DateTime"];
-            message: string;
-        };
-        /** @enum {string} */
-        NotificationChannel: "email" | "in_app";
-        /** @enum {string} */
-        NotificationType: "job_match_digest" | "job_alert" | "deadline_reminder" | "application_status" | "parse_complete" | "analysis_complete" | "export_ready" | "system";
-        Notification: {
-            id: components["schemas"]["Id"];
-            type: components["schemas"]["NotificationType"];
-            title: string;
-            body?: string | null;
-            href?: string | null;
-            read: boolean;
-            metadata?: {
-                [key: string]: unknown;
-            };
-            createdAt: components["schemas"]["DateTime"];
-        };
-        NotificationPreferences: {
-            emailDigest: {
-                enabled?: boolean;
-                /** @enum {string} */
-                frequency?: "off" | "daily" | "weekly";
-            };
-            jobAlerts: boolean;
-            deadlineReminders: boolean;
-            productUpdates: boolean;
-            channels?: {
-                email?: boolean;
-                inApp?: boolean;
-            };
-        };
-        Company: {
-            id: components["schemas"]["Id"];
-            name: string;
-            slug: string;
-            /** Format: uri */
-            website?: string | null;
-            /** Format: uri */
-            logoUrl?: string | null;
-            description?: string | null;
-            locations?: string[];
-            /** @enum {string|null} */
-            size?: "1-10" | "11-50" | "51-200" | "201-500" | "501-1000" | "1001-5000" | "5000+" | null;
-            createdAt: components["schemas"]["DateTime"];
-            updatedAt?: components["schemas"]["DateTime"];
-        };
-        UpdateCompanyRequest: {
-            name?: string;
-            /** Format: uri */
-            website?: string | null;
-            /** Format: uri */
-            logoUrl?: string | null;
-            description?: string | null;
-            locations?: string[];
-            /** @enum {string|null} */
-            size?: "1-10" | "11-50" | "51-200" | "201-500" | "501-1000" | "1001-5000" | "5000+" | null;
-        };
-        RankedApplicant: {
-            applicationId: components["schemas"]["Id"];
-            userId: components["schemas"]["Id"];
-            candidateName?: string;
-            headline?: string | null;
-            matchScore: number;
-            matchedSkills?: string[];
-            missingSkills?: string[];
-            status: components["schemas"]["ApplicationStatus"];
-            shortlisted?: boolean;
-            resumeId?: string | null;
-            profileSlug?: string | null;
-            appliedAt: components["schemas"]["DateTime"];
-        };
-        CandidateSearchResult: {
-            userId: components["schemas"]["Id"];
-            fullName: string;
-            headline?: string | null;
-            location?: string | null;
-            skills?: string[];
-            matchScore: number;
-            profileSlug?: string | null;
-            yearsExperience?: number | null;
-        };
-        /** @enum {string} */
-        ModerationAction: "approve" | "reject" | "feature" | "unfeature" | "expire" | "remove";
-        ScraperHealth: {
-            source: components["schemas"]["JobSource"];
-            /** @enum {string} */
-            status: "healthy" | "degraded" | "failing" | "paused";
-            /** Format: date-time */
-            lastRunAt: string | null;
-            /** Format: date-time */
-            lastSuccessAt?: string | null;
-            jobsFetched?: number;
-            jobsUpserted?: number;
-            errorRate?: number;
-            lastError?: string | null;
-        };
-        FeatureFlag: {
-            key: string;
-            enabled: boolean;
-            description?: string;
-            /** @default 100 */
-            percentage: number;
-            roles?: components["schemas"]["UserRole"][];
-            updatedAt?: components["schemas"]["DateTime"];
-        };
-        LlmUsageSummary: {
-            periodStart: components["schemas"]["DateTime"];
-            periodEnd: components["schemas"]["DateTime"];
-            totalTokens: number;
-            totalCostUsd: number;
-            byFeature: {
-                [key: string]: {
-                    tokens?: number;
-                    costUsd?: number;
-                    requests?: number;
-                };
-            };
-            byUserTop?: {
-                userId?: components["schemas"]["Id"];
-                tokens?: number;
-                costUsd?: number;
-            }[];
-        };
-        AdminUser: components["schemas"]["User"] & {
-            suspended?: boolean;
-            aiQuotaRemaining?: number;
-            /** Format: date-time */
-            lastActiveAt?: string | null;
-        };
-        UpdateAdminUserRequest: {
-            roles?: components["schemas"]["UserRole"][];
-            suspended?: boolean;
-            aiQuotaOverride?: number | null;
-        };
-        AiQuotaStatus: {
-            /** @enum {string} */
-            feature: "resume_parse" | "resume_analyze" | "bullet_rewrite" | "summary_generate" | "jd_match" | "skill_suggest" | "tailor_resume";
-            used: number;
-            limit: number;
-            resetsAt: components["schemas"]["DateTime"];
-        };
-        UserListResponse: {
-            items: components["schemas"]["AdminUser"][];
-            pagination: components["schemas"]["PaginationMeta"];
-        };
-        ResumeListResponse: {
-            items: components["schemas"]["Resume"][];
-        };
-        ResumeUploadListResponse: {
-            items: components["schemas"]["ResumeUpload"][];
-            pagination: components["schemas"]["PaginationMeta"];
-        };
-        AnalysisListResponse: {
-            items: components["schemas"]["ResumeAnalysis"][];
-            scoreHistory?: components["schemas"]["ScoreHistoryPoint"][];
-        };
-        ApplicationListResponse: {
-            items: components["schemas"]["JobApplication"][];
-            pagination: components["schemas"]["PaginationMeta"];
-            countsByStatus?: {
-                [key: string]: number;
-            };
-        };
-        NotificationListResponse: {
-            items: components["schemas"]["Notification"][];
-            pagination: components["schemas"]["PaginationMeta"];
-            unreadCount: number;
-        };
-        RecommendationListResponse: {
-            items: components["schemas"]["JobRecommendation"][];
-            generatedAt: components["schemas"]["DateTime"];
-            coldStart?: boolean;
-            pagination?: components["schemas"]["PaginationMeta"];
-        };
-        SkillGapListResponse: {
-            items: components["schemas"]["SkillGapItem"][];
-            basedOnRecommendationCount?: number;
         };
         OkResponse: {
             /** @constant */
             ok: true;
         };
+        /** @example 507f1f77bcf86cd799439011 */
+        ObjectId: string;
+        /** Format: date-time */
+        DateTime: string;
+        User: {
+            id: components["schemas"]["ObjectId"];
+            clerkId: string;
+            /** Format: email */
+            email: string;
+            name?: string | null;
+            imageUrl?: string | null;
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+        };
+        ProfileLinks: {
+            github?: string | null;
+            linkedin?: string | null;
+            portfolio?: string | null;
+            website?: string | null;
+        };
+        EducationItem: {
+            id?: string;
+            institution: string;
+            degree: string;
+            fieldOfStudy?: string | null;
+            /** @description YYYY-MM */
+            startDate?: string | null;
+            endDate?: string | null;
+            /** @default false */
+            isCurrent: boolean;
+            description?: string | null;
+        };
+        ExperienceItem: {
+            id?: string;
+            company: string;
+            title: string;
+            location?: string | null;
+            /** @enum {string|null} */
+            employmentType?: "full_time" | "part_time" | "internship" | "contract" | "freelance" | null;
+            startDate?: string | null;
+            endDate?: string | null;
+            /** @default false */
+            isCurrent: boolean;
+            description?: string | null;
+            bullets?: string[];
+        };
+        ProjectItem: {
+            id?: string;
+            name: string;
+            description?: string | null;
+            url?: string | null;
+            skills?: string[];
+            startDate?: string | null;
+            endDate?: string | null;
+        };
+        Profile: {
+            id: components["schemas"]["ObjectId"];
+            userId: components["schemas"]["ObjectId"];
+            fullName: string;
+            headline?: string | null;
+            about?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            location?: string | null;
+            links?: components["schemas"]["ProfileLinks"];
+            skills: string[];
+            education: components["schemas"]["EducationItem"][];
+            experience: components["schemas"]["ExperienceItem"][];
+            projects: components["schemas"]["ProjectItem"][];
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+        };
+        UpdateProfileRequest: {
+            fullName?: string;
+            headline?: string | null;
+            about?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            location?: string | null;
+            links?: components["schemas"]["ProfileLinks"];
+            skills?: string[];
+            education?: components["schemas"]["EducationItem"][];
+            experience?: components["schemas"]["ExperienceItem"][];
+            projects?: components["schemas"]["ProjectItem"][];
+        };
+        /** @enum {string} */
+        InsightCategory: "strength" | "weakness" | "missing" | "tip";
+        /** @enum {string} */
+        InsightSeverity: "info" | "low" | "medium" | "high";
+        AnalysisInsight: {
+            id?: string;
+            category: components["schemas"]["InsightCategory"];
+            title: string;
+            detail: string;
+            severity?: components["schemas"]["InsightSeverity"];
+        };
+        ResumeAnalysis: {
+            id: components["schemas"]["ObjectId"];
+            userId: components["schemas"]["ObjectId"];
+            /** @enum {string} */
+            source: "upload" | "text";
+            fileName?: string | null;
+            overallScore: number;
+            atsScore: number;
+            impactScore: number;
+            brevityScore: number;
+            skillsScore: number;
+            summary: string;
+            insights: components["schemas"]["AnalysisInsight"][];
+            extracted?: {
+                fullName?: string | null;
+                title?: string | null;
+                skills?: string[];
+            };
+            createdAt: components["schemas"]["DateTime"];
+        };
+        AnalyzeTextRequest: {
+            text: string;
+        };
+        /** @enum {string} */
+        WorkplaceType: "remote" | "hybrid" | "onsite";
+        /** @enum {string} */
+        JobType: "full_time" | "part_time" | "internship" | "contract";
+        Job: {
+            id: components["schemas"]["ObjectId"];
+            title: string;
+            company: string;
+            companyLogo?: string | null;
+            location: string;
+            workplaceType: components["schemas"]["WorkplaceType"];
+            jobType: components["schemas"]["JobType"];
+            salary?: string | null;
+            experience?: string | null;
+            category?: string | null;
+            tags?: string[];
+            description: string;
+            responsibilities?: string[];
+            requirements?: string[];
+            benefits?: string[];
+            featured?: boolean;
+            /** @enum {string} */
+            status: "active" | "closed";
+            postedAt: components["schemas"]["DateTime"];
+            createdAt: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+            /** @description Present on recommendations / when includeMatch=true */
+            matchScore?: number | null;
+            /** @description Short why-this-matches lines (recs) */
+            matchReasons?: string[];
+            saved?: boolean | null;
+            applied?: boolean | null;
+        };
+        JobListResponse: {
+            items: components["schemas"]["Job"][];
+            total: number;
+            page?: number;
+            pageSize?: number;
+        };
+        RecommendationListResponse: {
+            /** @description Up to 4 Internshala-style recommendations */
+            items: components["schemas"]["Job"][];
+        };
+        /** @enum {string} */
+        ApplicationStatus: "saved" | "applied" | "interview" | "offer" | "rejected";
+        Application: {
+            id: components["schemas"]["ObjectId"];
+            userId: components["schemas"]["ObjectId"];
+            jobId: components["schemas"]["ObjectId"];
+            job?: components["schemas"]["Job"];
+            status: components["schemas"]["ApplicationStatus"];
+            notes?: string | null;
+            appliedAt: components["schemas"]["DateTime"];
+            createdAt?: components["schemas"]["DateTime"];
+            updatedAt: components["schemas"]["DateTime"];
+        };
+        CreateApplicationRequest: {
+            jobId: components["schemas"]["ObjectId"];
+            /**
+             * @default applied
+             * @enum {string}
+             */
+            status: "saved" | "applied";
+            notes?: string | null;
+        };
+        UpdateApplicationRequest: {
+            status?: components["schemas"]["ApplicationStatus"];
+            notes?: string | null;
+        };
+        ApplicationListResponse: {
+            items: components["schemas"]["Application"][];
+            countsByStatus?: {
+                [key: string]: number;
+            };
+        };
     };
     responses: {
-        /** @description Malformed request */
+        /** @description Bad request */
         BadRequest: {
             headers: {
                 [name: string]: unknown;
@@ -2245,7 +401,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Missing or invalid Clerk JWT */
+        /** @description Unauthorized */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -2254,16 +410,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Authenticated but lacking role/permission */
-        Forbidden: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ErrorResponse"];
-            };
-        };
-        /** @description Resource not found */
+        /** @description Not found */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -2272,7 +419,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Conflict (duplicate, state mismatch) */
+        /** @description Conflict */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -2281,30 +428,7 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Semantic validation failed */
-        UnprocessableEntity: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ErrorResponse"];
-            };
-        };
-        /** @description Rate limit or AI quota exceeded */
-        TooManyRequests: {
-            headers: {
-                /** @description Seconds until retry is allowed */
-                "Retry-After"?: number;
-                "X-RateLimit-Limit"?: number;
-                "X-RateLimit-Remaining"?: number;
-                "X-RateLimit-Reset"?: number;
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ErrorResponse"];
-            };
-        };
-        /** @description Unexpected server error */
+        /** @description Server error */
         InternalError: {
             headers: {
                 [name: string]: unknown;
@@ -2314,23 +438,7 @@ export interface components {
             };
         };
     };
-    parameters: {
-        PageParam: number;
-        PageSizeParam: number;
-        /** @description Opaque cursor for keyset pagination */
-        CursorParam: string;
-        SortParam: "relevance" | "posted_at_desc" | "posted_at_asc" | "salary_desc" | "match_desc";
-        ResumeIdPath: components["schemas"]["Id"];
-        UploadIdPath: components["schemas"]["Id"];
-        AnalysisIdPath: components["schemas"]["Id"];
-        JobIdPath: components["schemas"]["Id"];
-        ApplicationIdPath: components["schemas"]["Id"];
-        NotificationIdPath: components["schemas"]["Id"];
-        AlertIdPath: components["schemas"]["Id"];
-        UserIdPath: components["schemas"]["Id"];
-        SlugPath: string;
-        FlagKeyPath: string;
-    };
+    parameters: never;
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -2346,7 +454,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Current user */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2357,193 +465,8 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    deleteMe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeleteAccountRequest"];
-            };
-        };
-        responses: {
-            /** @description Deletion accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    updateMe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateMeRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated user */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["User"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    completeOnboarding: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CompleteOnboardingRequest"];
-            };
-        };
-        responses: {
-            /** @description Onboarding completed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["User"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getDataExportStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Export job */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DataExportJob"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    requestDataExport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Export job queued */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DataExportJob"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getMyAiQuotas: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Quotas */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["AiQuotaStatus"][];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -2560,11 +483,13 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ClerkWebhookEvent"];
+                "application/json": {
+                    [key: string]: unknown;
+                };
             };
         };
         responses: {
-            /** @description Processed */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2576,7 +501,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
         };
     };
-    getMyProfile: {
+    getProfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -2585,7 +510,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Profile */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2596,15 +521,12 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
-    replaceMyProfile: {
+    upsertProfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -2617,7 +539,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated profile */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2628,15 +550,12 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
-    patchMyProfile: {
+    patchProfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -2649,7 +568,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated profile */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2660,15 +579,12 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
-    getProfileCompleteness: {
+    listAnalyses: {
         parameters: {
             query?: never;
             header?: never;
@@ -2677,193 +593,25 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Completeness */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileCompleteness"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    autofillProfileFromResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AutofillFromResumeRequest"];
-            };
-        };
-        responses: {
-            /** @description Profile after autofill */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Profile"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getPublicProfile: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: components["parameters"]["SlugPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Public profile */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PublicProfile"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listSkillTaxonomy: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                category?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Taxonomy page */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        items: components["schemas"]["SkillTaxonomyEntry"][];
-                        pagination: components["schemas"]["PaginationMeta"];
+                        items: components["schemas"]["ResumeAnalysis"][];
                     };
                 };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
-    searchSkills: {
-        parameters: {
-            query: {
-                /** @example ReactJS */
-                q: string;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Matches with canonicalization */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["SkillTaxonomyEntry"][];
-                        /**
-                         * @description e.g. ReactJS → React
-                         * @example React
-                         */
-                        normalizedQuery?: string;
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listResumeUploads: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Uploads */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResumeUploadListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    initiateResumeUpload: {
+    analyzeResume: {
         parameters: {
             query?: never;
             header?: never;
@@ -2872,627 +620,16 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InitiateUploadRequest"];
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+                "application/json": components["schemas"]["AnalyzeTextRequest"];
             };
         };
         responses: {
-            /** @description Upload session created */
+            /** @description Analysis created */
             201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InitiateUploadResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    completeResumeUpload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uploadId: components["parameters"]["UploadIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Queued for parsing */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResumeUpload"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getResumeUpload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uploadId: components["parameters"]["UploadIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Upload */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResumeUpload"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    confirmParsedResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                uploadId: components["parameters"]["UploadIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConfirmParsedResumeRequest"];
-            };
-        };
-        responses: {
-            /** @description Confirmed */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        upload: components["schemas"]["ResumeUpload"];
-                        resume: components["schemas"]["Resume"];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listResumes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resumes */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResumeListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    createResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateResumeRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resume"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Resume */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resume"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    replaceResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateResumeRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resume"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    deleteResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    patchResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateResumeRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resume"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    duplicateResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    versionName?: string;
-                    /** @default false */
-                    setAsCurrent?: boolean;
-                };
-            };
-        };
-        responses: {
-            /** @description Duplicated */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resume"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    tailorResumeForJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TailorResumeRequest"];
-            };
-        };
-        responses: {
-            /** @description Tailored copy */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Resume"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    exportResume: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExportResumeRequest"];
-            };
-        };
-        responses: {
-            /** @description Export ready (or generating) */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportResumeResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getResumeOnePageFit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Fit metrics */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OnePageFit"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listResumeTemplates: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Templates */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["ResumeTemplate"][];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    generateResumeSummary: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AiSummaryRequest"];
-            };
-        };
-        responses: {
-            /** @description Generated summary */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiSummaryResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    improveResumeBullet: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AiImproveBulletRequest"];
-            };
-        };
-        responses: {
-            /** @description Suggestions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiImproveBulletResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    suggestResumeSkills: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["AiSuggestSkillsRequest"];
-            };
-        };
-        responses: {
-            /** @description Suggestions */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AiSuggestSkillsResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listResumeAnalyses: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Analyses */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalysisListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    createResumeAnalysis: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                resumeId: components["parameters"]["ResumeIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["CreateAnalysisRequest"];
-            };
-        };
-        responses: {
-            /** @description Analysis started; may return completed payload when sync/fast path */
-            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3502,11 +639,8 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -3515,13 +649,13 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                analysisId: components["parameters"]["AnalysisIdPath"];
+                analysisId: components["schemas"]["ObjectId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Analysis */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3532,131 +666,21 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
-    runJdMatch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                analysisId: components["parameters"]["AnalysisIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["JdMatchRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated analysis with jdMatch */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResumeAnalysis"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    decideBulletRewrites: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                analysisId: components["parameters"]["AnalysisIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RewriteDecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated analysis */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResumeAnalysis"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getMyScoreHistory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description History */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["ScoreHistoryPoint"][];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    searchJobs: {
+    listJobs: {
         parameters: {
             query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                sort?: components["parameters"]["SortParam"];
                 q?: string;
                 location?: string;
                 workplaceType?: components["schemas"]["WorkplaceType"][];
                 jobType?: components["schemas"]["JobType"][];
-                seniority?: components["schemas"]["JobSeniority"][];
-                skills?: string[];
-                salaryMin?: number;
-                salaryMax?: number;
-                postedWithinDays?: number;
                 category?: string;
-                featured?: boolean;
-                /** @description Attach matchPercent for authenticated candidate */
-                includeMatch?: boolean;
+                page?: number;
+                pageSize?: number;
             };
             header?: never;
             path?: never;
@@ -3664,7 +688,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Job page */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3675,60 +699,23 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    createJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateJobRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Job"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
     getJob: {
         parameters: {
-            query?: {
-                includeMatch?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
-                jobId: components["parameters"]["JobIdPath"];
+                jobId: components["schemas"]["ObjectId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Job */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3739,338 +726,21 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    deleteJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    updateJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateJobRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Job"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    saveJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Saved */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    unsaveJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Unsaved */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listSavedJobs: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Saved jobs */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    applyToJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ApplyToJobRequest"];
-            };
-        };
-        responses: {
-            /** @description Application created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobApplication"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listJobAlerts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Alerts */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["JobAlert"][];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    createJobAlert: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateJobAlertRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobAlert"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    deleteJobAlert: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                alertId: components["parameters"]["AlertIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    updateJobAlert: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                alertId: components["parameters"]["AlertIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateJobAlertRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobAlert"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
     getRecommendations: {
         parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                /** @description Resume used for embedding / skill overlap; defaults to current */
-                resumeId?: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Recommendations */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4081,83 +751,14 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    submitRecommendationFeedback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecommendationFeedbackRequest"];
-            };
-        };
-        responses: {
-            /** @description Logged */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getSkillGaps: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Skill gaps */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SkillGapListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
     listApplications: {
         parameters: {
             query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
                 status?: components["schemas"]["ApplicationStatus"][];
             };
             header?: never;
@@ -4166,7 +767,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Applications */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4177,41 +778,62 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
-    getApplication: {
+    createApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApplicationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Application"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteApplication: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                applicationId: components["parameters"]["ApplicationIdPath"];
+                applicationId: components["schemas"]["ObjectId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Application */
-            200: {
+            /** @description Deleted */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["JobApplication"];
-                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -4220,7 +842,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                applicationId: components["parameters"]["ApplicationIdPath"];
+                applicationId: components["schemas"]["ObjectId"];
             };
             cookie?: never;
         };
@@ -4230,766 +852,19 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Updated */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JobApplication"];
+                    "application/json": components["schemas"]["Application"];
                 };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    addApplicationNote: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                applicationId: components["parameters"]["ApplicationIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateNoteRequest"];
-            };
-        };
-        responses: {
-            /** @description Note created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationNote"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    addApplicationReminder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                applicationId: components["parameters"]["ApplicationIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateReminderRequest"];
-            };
-        };
-        responses: {
-            /** @description Reminder created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationReminder"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getApplicationTimeline: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                applicationId: components["parameters"]["ApplicationIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Timeline */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["ApplicationTimelineEvent"][];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listNotifications: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                unreadOnly?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notifications */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    markNotificationRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                notificationId: components["parameters"]["NotificationIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Notification"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    markAllNotificationsRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Done */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getNotificationPreferences: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Preferences */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPreferences"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    updateNotificationPreferences: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NotificationPreferences"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationPreferences"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    getMyCompany: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Company */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Company"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    updateMyCompany: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateCompanyRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Company"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listCompanyJobs: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Jobs */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    listJobApplicants: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                shortlistedOnly?: boolean;
-            };
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Applicants */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["RankedApplicant"][];
-                        pagination: components["schemas"]["PaginationMeta"];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    shortlistApplicant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-                applicationId: components["parameters"]["ApplicationIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Shortlisted */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RankedApplicant"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    unshortlistApplicant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-                applicationId: components["parameters"]["ApplicationIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RankedApplicant"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    searchCandidates: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                q?: string;
-                jobId?: string;
-                skills?: string[];
-                location?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Candidates */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["CandidateSearchResult"][];
-                        pagination: components["schemas"]["PaginationMeta"];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminListUsers: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                q?: string;
-                role?: components["schemas"]["UserRole"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Users */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminUpdateUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: components["parameters"]["UserIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateAdminUserRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminUser"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminListJobsForModeration: {
-        parameters: {
-            query?: {
-                page?: components["parameters"]["PageParam"];
-                pageSize?: components["parameters"]["PageSizeParam"];
-                status?: components["schemas"]["JobStatus"];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Jobs */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobListResponse"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminModerateJob: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                jobId: components["parameters"]["JobIdPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    action: components["schemas"]["ModerationAction"];
-                    reason?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Moderated job */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Job"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminGetScraperHealth: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Health */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["ScraperHealth"][];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminListFeatureFlags: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Flags */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        items: components["schemas"]["FeatureFlag"][];
-                    };
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminUpsertFeatureFlag: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key: components["parameters"]["FlagKeyPath"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    enabled: boolean;
-                    description?: string;
-                    percentage?: number;
-                    roles?: components["schemas"]["UserRole"][];
-                };
-            };
-        };
-        responses: {
-            /** @description Flag */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FeatureFlag"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
-            500: components["responses"]["InternalError"];
-        };
-    };
-    adminGetLlmUsage: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Usage summary */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LlmUsageSummary"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["UnprocessableEntity"];
-            429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalError"];
         };
     };

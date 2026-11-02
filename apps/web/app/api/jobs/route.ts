@@ -20,7 +20,7 @@ export async function GET() {
             title: dj.title,
             company: dj.company,
             companyLogo: dj.companyLogo || "CP",
-            companyColor: dj.companyColor || "from-blue-600 to-indigo-600",
+            companyColor: dj.companyColor || "from-[#8D192D] to-[#6C061E]",
             location: dj.location,
             workplaceType: dj.workplaceType,
             jobType: dj.jobType,

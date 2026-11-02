@@ -8,12 +8,18 @@ declare global {
   }
 }
 
-/** Requires `userId` in the request body; attaches it to `req.userId`. */
+/** Requires `userId` in body or `x-user-id` header; attaches it to `req.userId`. */
 export function requireUserId(req: Request, res: Response, next: NextFunction) {
-  const userId = req.body?.userId
-  if (!userId || typeof userId !== "string") {
+  const headerId = req.headers["x-user-id"]
+  const userId =
+    (typeof req.body?.userId === "string" && req.body.userId) ||
+    (typeof headerId === "string" && headerId) ||
+    null
+
+  if (!userId) {
     return res.status(400).json({ error: "validation_error", message: "userId is required" })
   }
+
   req.userId = userId
   return next()
 }
