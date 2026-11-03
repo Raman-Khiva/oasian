@@ -127,4 +127,6 @@ export interface Job {
   benefits: string[]
   department: string
   applicantCount: number
+  applyUrl?: string | null
+  source?: string | null
 }

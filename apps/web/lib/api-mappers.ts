@@ -1,4 +1,4 @@
-import type { Job } from "@/lib/resume-types"
+import type { AnalysisFeedback, Job, ResumeData } from "@/lib/resume-types"
 import type { ProfileData } from "@/lib/storage"
 import { EMPTY_PROFILE } from "@/lib/storage"
 
@@ -87,6 +87,8 @@ export type ApiJob = {
   requirements?: string[]
   benefits?: string[]
   featured?: boolean
+  source?: string | null
+  applyUrl?: string | null
   postedAt: string
   matchScore?: number
 }
@@ -122,6 +124,72 @@ export type ApiApplication = {
   job?: ApiJob
 }
 
+export function mapApiAnalysisToFeedback(doc: ApiAnalysis): AnalysisFeedback {
+  const insights = doc.insights || []
+  return {
+    overallScore: doc.overallScore,
+    atsScore: doc.atsScore,
+    impactScore: doc.impactScore,
+    brevityScore: doc.brevityScore,
+    skillsScore: doc.skillsScore,
+    keySummary: doc.summary,
+    strongSections: insights
+      .filter((i) => i.category === "strength")
+      .map((i) => ({
+        category: i.category,
+        score: doc.overallScore,
+        title: i.title,
+        description: i.detail,
+        highlights: [],
+      })),
+    weakSections: insights
+      .filter((i) => i.category === "weakness")
+      .map((i) => ({
+        category: i.category,
+        severity: (i.severity as "high" | "medium" | "low") || "medium",
+        title: i.title,
+        issue: i.detail,
+        impact: "",
+        suggestion: i.detail,
+      })),
+    missingOrErrors: insights
+      .filter((i) => i.category === "missing")
+      .map((i, idx) => ({
+        id: `missing-${idx}`,
+        type: "missing" as const,
+        title: i.title,
+        description: i.detail,
+        fix: i.detail,
+      })),
+    improvements: [],
+    recommendedJobIds: [],
+    targetRoles: [],
+    analyzedAt: doc.createdAt,
+  }
+}
+
+export function resumeToAnalysisText(resume: ResumeData, rawText?: string) {
+  if (rawText?.trim()) return rawText.trim()
+  return [
+    resume.header?.fullName,
+    resume.header?.title,
+    resume.header?.summary,
+    resume.header?.email,
+    resume.header?.phone,
+    resume.header?.location,
+    ...(resume.skills || []),
+    ...(resume.experience || []).flatMap((e) => [
+      e.role,
+      e.company,
+      ...(e.bullets || []),
+    ]),
+    ...(resume.education || []).map((e) => `${e.degree} ${e.school}`),
+    ...(resume.projects || []).map((p) => `${p.name} ${p.description}`),
+  ]
+    .filter(Boolean)
+    .join("\n")
+}
+
 function dates(start?: string | null, end?: string | null, isCurrent?: boolean) {
   const a = start || ""
   const b = isCurrent ? "Present" : end || ""
@@ -129,6 +197,8 @@ function dates(start?: string | null, end?: string | null, isCurrent?: boolean) 
 }
 
 export function mapApiJob(job: ApiJob): Job {
+  const tags = [...(job.tags || [])]
+  if (job.source && !tags.includes(job.source)) tags.push(job.source)
   return {
     id: job.id,
     title: job.title,
@@ -141,8 +211,9 @@ export function mapApiJob(job: ApiJob): Job {
     salary: job.salary || "Not disclosed",
     experience: job.experience || "Not specified",
     category: (job.category as Job["category"]) || "Full Stack",
-    tags: job.tags || [],
+    tags,
     matchScore: job.matchScore,
+    matchReasons: job.applyUrl ? [`Apply via ${job.source || "listing"}`] : undefined,
     postedDate: job.postedAt
       ? new Date(job.postedAt).toLocaleDateString()
       : "Recently",
@@ -153,6 +224,8 @@ export function mapApiJob(job: ApiJob): Job {
     benefits: job.benefits || [],
     department: job.category || "Engineering",
     applicantCount: 0,
+    // extended fields consumed by jobs page via cast
+    ...( { applyUrl: job.applyUrl || null, source: job.source || null } as any ),
   }
 }
 

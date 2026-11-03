@@ -6,7 +6,6 @@ import { useSearchParams } from "next/navigation"
 import { Navbar } from "@/components/navbar"
 import { Button } from "@workspace/ui/components/button"
 import { Job, ResumeData } from "@/lib/resume-types"
-import { DUMMY_JOBS } from "@/lib/jobs-data"
 import { 
   getStoredResume, 
   getStoredResumeVersions,
@@ -46,7 +45,7 @@ function JobsPageContent() {
   const initialJobId = searchParams.get("jobId")
   const userId = useAppSelector((s) => s.auth.userId)
 
-  const [jobs, setJobs] = useState<Job[]>(DUMMY_JOBS)
+  const [jobs, setJobs] = useState<Job[]>([])
   const [resume, setResume] = useState<ResumeData | null>(null)
   const [resumeVersions, setResumeVersions] = useState<ResumeData[]>([])
   const [savedJobIds, setSavedJobIds] = useState<string[]>([])
@@ -118,10 +117,6 @@ function JobsPageContent() {
       setAppliedJobIds(getJobApplications().map((a) => a.jobId))
     }
 
-    if (initialJobId && !jobsData?.items?.length) {
-      const found = DUMMY_JOBS.find(j => j.id === initialJobId)
-      if (found) setActiveJob(found)
-    }
   }, [initialJobId, userId, jobsData])
 
   // Dismiss toast
@@ -199,6 +194,9 @@ function JobsPageContent() {
   const handleOpenApplyModal = (job: Job, e?: React.MouseEvent) => {
     e?.stopPropagation()
     setActiveJob(job)
+    if (job.applyUrl) {
+      window.open(job.applyUrl, "_blank", "noopener,noreferrer")
+    }
     setIsApplyModalOpen(true)
   }
 
@@ -215,14 +213,21 @@ function JobsPageContent() {
 
     setAppliedJobIds(prev => [...prev, activeJob.id])
     setIsApplyModalOpen(false)
-    setApplySuccessToast(`Application submitted to ${activeJob.company} for ${activeJob.title}!`)
+    if (activeJob.applyUrl) {
+      window.open(activeJob.applyUrl, "_blank", "noopener,noreferrer")
+    }
+    setApplySuccessToast(
+      activeJob.applyUrl
+        ? `Opened official listing for ${activeJob.title} at ${activeJob.company}`
+        : `Application submitted to ${activeJob.company} for ${activeJob.title}!`,
+    )
 
     if (userId) {
       try {
         await createApplication({
           jobId: activeJob.id,
           status: "applied",
-          notes: selectedResumeVersion || "Current Resume",
+          notes: selectedResumeVersion || activeJob.applyUrl || "Current Resume",
         }).unwrap()
       } catch (err) {
         console.warn("[JobsPage] Could not sync application:", err)
@@ -237,6 +242,10 @@ function JobsPageContent() {
       <Navbar />
 
       {/* Success Toast */}
+      {jobs.length === 0 && (
+        <div className="mx-auto max-w-3xl px-4 pt-4 text-sm text-muted-foreground">Loading live remote roles from Remotive & Jobicy…</div>
+      )}
+
       {applySuccessToast && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-card p-4 text-emerald-900 shadow-xl animate-in slide-in-from-bottom-5 duration-300">
           <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
@@ -386,7 +395,12 @@ function JobsPageContent() {
                     <div>
                       <div className="flex items-start justify-between">
                         <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${job.companyColor} text-white font-black text-base shadow-xs`}>
-                          {job.companyLogo}
+                          {job.companyLogo?.startsWith("http") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={job.companyLogo} alt="" className="h-full w-full object-cover rounded-2xl" />
+                          ) : (
+                            job.companyLogo || job.company.slice(0, 2).toUpperCase()
+                          )}
                         </div>
                         <span className="rounded-full bg-secondary dark:bg-secondary px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                           {job.matchScore}% Match
@@ -491,7 +505,12 @@ function JobsPageContent() {
                       {/* Left: Logo & Job Details */}
                       <div className="flex items-start gap-4">
                         <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${job.companyColor} text-white font-black text-lg shadow-sm group-hover:scale-105 transition-transform`}>
-                          {job.companyLogo}
+                          {job.companyLogo?.startsWith("http") ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={job.companyLogo} alt="" className="h-full w-full object-cover rounded-2xl" />
+                          ) : (
+                            job.companyLogo || job.company.slice(0, 2).toUpperCase()
+                          )}
                         </div>
 
                         <div className="space-y-1">
@@ -586,7 +605,12 @@ function JobsPageContent() {
             <div className="flex items-start justify-between border-b pb-4">
               <div className="flex items-center gap-3">
                 <div className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${activeJob.companyColor} text-white font-black text-xl shadow-md`}>
-                  {activeJob.companyLogo}
+                  {activeJob.companyLogo?.startsWith("http") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={activeJob.companyLogo} alt="" className="h-full w-full object-cover rounded-2xl" />
+                  ) : (
+                    activeJob.companyLogo || activeJob.company.slice(0, 2).toUpperCase()
+                  )}
                 </div>
                 <div>
                   <h2 className="text-xl font-bold tracking-tight">{activeJob.title}</h2>

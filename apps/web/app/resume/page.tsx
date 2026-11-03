@@ -21,7 +21,8 @@ import {
   getStoredProfile
 } from "@/lib/storage"
 import { useAppSelector } from "@/store/hooks"
-import { useAnalyzeResumeMutation } from "@/features/analyses/analyses.api"
+import { useAnalyzeResumeMutation, useListAnalysesQuery } from "@/features/analyses/analyses.api"
+import { mapApiAnalysisToFeedback, resumeToAnalysisText } from "@/lib/api-mappers"
 import {
   UploadCloud,
   FileText,
@@ -57,6 +58,7 @@ interface UploadedFileInfo {
 export default function ResumePage() {
   const userId = useAppSelector((s) => s.auth.userId)
   const [analyzeResumeApi] = useAnalyzeResumeMutation()
+  const { data: analysesData } = useListAnalysesQuery(undefined, { skip: !userId })
   const [currentResume, setCurrentResume] = useState<ResumeData | null>(null)
   const [feedback, setFeedback] = useState<AnalysisFeedback | null>(null)
   const [isScanning, setIsScanning] = useState(false)
@@ -85,6 +87,12 @@ export default function ResumePage() {
       })
     }
   }, [])
+
+  useEffect(() => {
+    const latest = analysesData?.items?.[0]
+    if (!latest) return
+    setFeedback((prev) => prev ?? mapApiAnalysisToFeedback(latest))
+  }, [analysesData])
 
   // Auto-dismiss toast
   useEffect(() => {
@@ -127,6 +135,14 @@ export default function ResumePage() {
       setIsAiPowered(true)
       setModelName(data.model || "openai/gpt-oss-120b")
       saveStoredResume(data.resume)
+      if (userId) {
+        const text = resumeToAnalysisText(data.resume, data.rawText)
+        if (text.trim()) {
+          analyzeResumeApi({ text }).catch((err) =>
+            console.warn("[ResumePage] Could not persist analysis:", err),
+          )
+        }
+      }
       setToastMessage(`Resume "${file.name}" extracted and analyzed with Groq AI!`)
     } catch (err: any) {
       console.error("[ResumePage] Groq SDK file upload error:", err)
@@ -153,6 +169,23 @@ export default function ResumePage() {
     const timer2 = setTimeout(() => setScanStep(3), 2200)
 
     try {
+      // Prefer Mongo API scoring when signed in
+      if (userId) {
+        const text = resumeToAnalysisText(resumeToAnalyze, customRawText)
+        if (!text.trim()) throw new Error("Resume text is empty")
+        const saved = await analyzeResumeApi({ text }).unwrap()
+        setCurrentResume(resumeToAnalyze)
+        setFeedback(mapApiAnalysisToFeedback(saved))
+        setIsAiPowered(false)
+        setModelName("oasian-analyzer")
+        saveStoredResume(resumeToAnalyze)
+        if (fileInfo) setUploadedFile(fileInfo)
+        setToastMessage(
+          `Resume scored ${saved.overallScore}/100 (ATS ${saved.atsScore}, impact ${saved.impactScore})`,
+        )
+        return
+      }
+
       const res = await fetch("/api/resume/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -177,27 +210,9 @@ export default function ResumePage() {
       if (fileInfo) {
         setUploadedFile(fileInfo)
       }
-      if (userId) {
-        const text =
-          customRawText ||
-          [
-            activeResume.header?.name,
-            activeResume.header?.title,
-            activeResume.header?.summary,
-            ...(activeResume.skills || []),
-            ...(activeResume.experience || []).map((e: any) => `${e.role} ${e.company} ${e.description || ""}`),
-          ]
-            .filter(Boolean)
-            .join("\n")
-        if (text.trim()) {
-          analyzeResumeApi({ text }).catch((err) =>
-            console.warn("[ResumePage] Could not persist analysis:", err),
-          )
-        }
-      }
       setToastMessage("Live AI analysis complete! Powered by Groq (openai/gpt-oss-120b)")
     } catch (err: any) {
-      console.warn("[ResumePage] Groq SDK live scan fallback:", err)
+      console.warn("[ResumePage] Analysis fallback:", err)
       const fallback = analyzeResume(resumeToAnalyze)
       setCurrentResume(resumeToAnalyze)
       setFeedback(fallback)
@@ -449,6 +464,11 @@ export default function ResumePage() {
       setIsAiPowered(true)
       setModelName(data.model || "openai/gpt-oss-120b")
       saveStoredResume(data.resume)
+      if (userId && rawText.trim()) {
+        analyzeResumeApi({ text: rawText }).catch((err) =>
+          console.warn("[ResumePage] Could not persist analysis:", err),
+        )
+      }
       setToastMessage("Pasted resume extracted & analyzed with Groq AI!")
     } catch (err: any) {
       console.error("[ResumePage] Raw text analysis error:", err)
@@ -531,31 +551,24 @@ export default function ResumePage() {
     setToastMessage("Successfully updated your profile with these resume details!")
   }
 
-  // Save to DB
+  // Save analysis to Mongo API
   const handleSaveToDb = async () => {
     if (!currentResume) return
+    if (!userId) {
+      setToastMessage("Please sign in to save analyses to your account.")
+      return
+    }
     try {
-      const res = await fetch("/api/resume", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          versionName: currentResume.versionName,
-          personal: currentResume.header,
-          skills: currentResume.skills,
-          experience: currentResume.experience,
-          education: currentResume.education,
-          projects: currentResume.projects,
-          certifications: currentResume.certifications,
-          analysis: feedback,
-        }),
-      })
-      if (res.ok) {
-        setToastMessage("Resume and ATS analysis saved to your account!")
-      } else {
-        setToastMessage("Please sign in to save resumes to your account.")
+      const text = resumeToAnalysisText(currentResume)
+      if (!text.trim()) {
+        setToastMessage("Nothing to save — add resume content first.")
+        return
       }
+      const saved = await analyzeResumeApi({ text }).unwrap()
+      setFeedback(mapApiAnalysisToFeedback(saved))
+      setToastMessage("Resume analysis saved to your account!")
     } catch {
-      setToastMessage("Could not connect to database.")
+      setToastMessage("Could not save analysis to the API.")
     }
   }
 

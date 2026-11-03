@@ -14,7 +14,6 @@
   "dependencies": {
     "@clerk/nextjs": "^7.9.2",
     "@reduxjs/toolkit": "^2.13.0",
-    "@workspace/db": "workspace:*",
     "@workspace/ui": "workspace:*",
     "groq-sdk": "^1.6.0",
     "lucide-react": "^1.24.0",

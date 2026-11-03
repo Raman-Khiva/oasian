@@ -26,7 +26,7 @@
     },
     {
       "name": "Analyser",
-      "description": "Upload or paste → score + insights"
+      "description": "Upload or paste \u2192 score + insights"
     },
     {
       "name": "Jobs",
@@ -336,7 +336,7 @@
           "Analyser"
         ],
         "operationId": "analyzeResume",
-        "summary": "Analyze resume via file upload OR pasted text → score + insights",
+        "summary": "Analyze resume via file upload OR pasted text \u2192 score + insights",
         "description": "Send either multipart file (PDF/DOCX) as `file`, or JSON `{ text }` for paste. Not both required.",
         "security": [
           {
@@ -1651,6 +1651,18 @@
           "applied": {
             "type": [
               "boolean",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "applyUrl": {
+            "type": [
+              "string",
               "null"
             ]
           }
