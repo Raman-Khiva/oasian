@@ -30,14 +30,14 @@ export function Navbar() {
   ]
 
   return (
-    <header className="sticky top-0 z-50 flex w-full flex-col border-b border-border bg-white backdrop-blur supports-[backdrop-filter]:bg-white">
+    <header className="sticky top-0 z-50 flex w-full flex-col border-b border-border bg-white backdrop-blur supports-[backdrop-filter]:bg-black">
       <div className="container mx-auto flex h-16 w-full items-center justify-between px-4 md:px-8">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-gradient text-white shadow-md shadow-primary/25 group-hover:scale-105 transition-transform">
-              <FileText className="h-4 w-4" />
+            <div className="h-9 w-9">
+              <img src="logo-oasian.png" alt="logo"/>
             </div>
-            <span className="text-2xl font-black tracking-tight text-primary">
+            <span className="text-2xl font-black tracking-tight text-white">
               Oasian
             </span>
           </Link>
@@ -52,12 +52,12 @@ export function Navbar() {
                   href={link.href}
                   className={`relative flex items-center gap-2 rounded-lg px-3.5 py-2 transition-all ${
                     isActive
-                      ? "bg-secondary text-primary font-semibold"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      ? "bg-white text-black font-semibold"
+                      : "text-white hover:bg-secondary hover:text-foreground"
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 ${isActive ? "text-primary" : "text-accent-muted"}`}
+                    className={`h-4 w-4 ${isActive ? "text-black" : "text-white"}`}
                   />
                   <span>{link.name}</span>
                 </Link>
@@ -68,7 +68,7 @@ export function Navbar() {
 
         <div className="hidden items-center gap-3 md:flex">
           <Link href="/resume">
-            <Button className="gap-2 bg-brand-gradient text-white shadow-md shadow-primary/20 hover:opacity-95">
+            <Button className="gap-2 bg-white -gradient text-black shadow-md shadow-primary/20 hover:opacity-95">
               <FileText className="h-4 w-4" />
               Analyze Resume
             </Button>
@@ -79,7 +79,7 @@ export function Navbar() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="font-semibold text-muted-foreground hover:text-foreground"
+                className="font-semibold text-white -foreground hover:text-foreground"
               >
                 Sign In
               </Button>
@@ -87,7 +87,7 @@ export function Navbar() {
             <SignUpButton mode="modal">
               <Button
                 size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm font-semibold"
+                className="bg-white text-black hover:bg-primary-hover shadow-sm font-semibold"
               >
                 Sign Up
               </Button>

@@ -86,7 +86,7 @@ export function Hero() {
 
             <div className="relative aspect-square w-full max-w-[600px]">
               <Image
-                src="/hero-illustration.svg"
+                src="/hero-illustration.png"
                 alt="Student jumping with graduation cap and briefcase"
                 fill
                 priority

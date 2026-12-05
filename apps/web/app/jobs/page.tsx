@@ -62,7 +62,7 @@ function CompanyLogo({
 
   return (
     <div
-      className={`flex items-center rounded-0 justify-center overflow-hidden font-black text-white ${showImage ? "  border border-border/60" : "bg-primary"
+      className={`flex items-center rounded-0 justify-center overflow-hidden font-black text-white ${!showImage &&  "bg-primary"
         } ${className || ""}`}
       style={!showImage && companyColor?.startsWith("#") ? { backgroundColor: companyColor } : undefined}
     >
@@ -497,7 +497,7 @@ function JobsPageContent() {
           )}
 
           {/* ALL 20 JOBS LIST */}
-          <section className="space-y-4">
+          <section className="space-y-4 px-24">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold tracking-tight">
@@ -553,7 +553,7 @@ function JobsPageContent() {
                           company={job.company}
                           companyLogo={job.companyLogo}
                           companyColor={job.companyColor}
-                          className="h-14 w-14 shrink-0 rounded-2xl text-lg shadow-sm group-hover:scale-105 transition-transform"
+                          className="h-10 w-10 shrink-0 rounded-lg text-lg  transition-transform"
                         />
 
                         <div className="space-y-1">
@@ -612,7 +612,7 @@ function JobsPageContent() {
                           size="sm"
                           variant={isApplied ? "outline" : "default"}
                           onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
+                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-black text-white hover:bg-primary-hover"
                             }`}
                         >
                           {isApplied ? (
@@ -650,7 +650,7 @@ function JobsPageContent() {
                           company={job.company}
                           companyLogo={job.companyLogo}
                           companyColor={job.companyColor}
-                          className="h-14 w-14 shrink-0 rounded-2xl text-lg shadow-sm group-hover:scale-105 transition-transform"
+                          className="h-10 w-10 shrink-0 rounded-lg text-lg  transition-transform"
                         />
 
                         <div className="space-y-1">
@@ -709,7 +709,7 @@ function JobsPageContent() {
                           size="sm"
                           variant={isApplied ? "outline" : "default"}
                           onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
+                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-black text-white hover:bg-primary-hover"
                             }`}
                         >
                           {isApplied ? (
@@ -803,7 +803,7 @@ function JobsPageContent() {
                           size="sm"
                           variant={isApplied ? "outline" : "default"}
                           onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
+                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-black text-white hover:bg-primary-hover"
                             }`}
                         >
                           {isApplied ? (
