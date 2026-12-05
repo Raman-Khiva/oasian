@@ -16,11 +16,13 @@ export const jobsApi = api.injectEndpoints({
     listJobs: build.query<
       { items: ApiJob[]; total: number; page: number; pageSize: number },
       ListJobsArgs | void
+
     >({
       query: (params) => ({
         url: "/v1/jobs",
-        params: params || undefined,
+        params: params || undefined
       }),
+
       providesTags: ["Jobs"],
     }),
     getJob: build.query<ApiJob, string>({

@@ -30,7 +30,7 @@ export function Navbar() {
   ]
 
   return (
-    <header className="sticky top-0 z-50 flex w-full flex-col border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <header className="sticky top-0 z-50 flex w-full flex-col border-b border-border bg-white backdrop-blur supports-[backdrop-filter]:bg-white">
       <div className="container mx-auto flex h-16 w-full items-center justify-between px-4 md:px-8">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 group">

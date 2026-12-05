@@ -148,7 +148,7 @@ const resumeAnalysisSchema = new Schema(
 const jobSchema = new Schema(
   {
     externalId: { type: String, unique: true, sparse: true, index: true },
-    source: { type: String, enum: ["remotive", "jobicy", "manual", null], default: null },
+    source: { type: String, default: null, index: true },
     applyUrl: { type: String, default: null },
     title: { type: String, required: true, trim: true, index: true },
     company: { type: String, required: true, trim: true, index: true },

@@ -6,10 +6,10 @@ import { useSearchParams } from "next/navigation"
 import { Navbar } from "@/components/navbar"
 import { Button } from "@workspace/ui/components/button"
 import { Job, ResumeData } from "@/lib/resume-types"
-import { 
-  getStoredResume, 
+import {
+  getStoredResume,
   getStoredResumeVersions,
-  getSavedJobIds, 
+  getSavedJobIds,
   toggleSaveJobId,
   getJobApplications,
   addJobApplication
@@ -40,6 +40,47 @@ import {
   Share2
 } from "lucide-react"
 
+function CompanyLogo({
+  company,
+  companyLogo,
+  companyColor,
+  className,
+}: {
+  company: string
+  companyLogo?: string | null
+  companyColor?: string
+  className?: string
+}) {
+  const [failedLogo, setFailedLogo] = useState<string | null>(null)
+
+  const imgError = Boolean(companyLogo && failedLogo === companyLogo)
+  const showImage = Boolean(companyLogo?.startsWith("http") && !imgError)
+  const initials =
+    companyLogo && !companyLogo.startsWith("http")
+      ? companyLogo
+      : company.slice(0, 2).toUpperCase()
+
+  return (
+    <div
+      className={`flex items-center rounded-0 justify-center overflow-hidden font-black text-white ${showImage ? "  border border-border/60" : "bg-primary"
+        } ${className || ""}`}
+      style={!showImage && companyColor?.startsWith("#") ? { backgroundColor: companyColor } : undefined}
+    >
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={companyLogo!}
+          alt={`${company} logo`}
+          className="h-full w-full object-contain"
+          onError={() => setFailedLogo(companyLogo ?? null)}
+        />
+      ) : (
+        initials
+      )}
+    </div>
+  )
+}
+
 function JobsPageContent() {
   const searchParams = useSearchParams();
   const initialJobId = searchParams.get("jobId")
@@ -64,10 +105,15 @@ function JobsPageContent() {
   const [selectedResumeVersion, setSelectedResumeVersion] = useState<string>("")
   const [applySuccessToast, setApplySuccessToast] = useState<string | null>(null)
 
-  const { data: jobsData } = useListJobsQuery({
+  const {
+    data: jobsData,
+    isLoading: isJobsLoading,
+    isFetching: isJobsFetching,
+  } = useListJobsQuery({
     q: searchQuery || undefined,
     category: selectedCategory !== "All" ? selectedCategory : undefined,
     pageSize: 50,
+    page: 5
   })
   const { data: recommendationsData } = useGetRecommendationsQuery(undefined, {
     skip: !userId,
@@ -79,7 +125,7 @@ function JobsPageContent() {
   const [deleteApplication] = useDeleteApplicationMutation()
 
   useEffect(() => {
-    if (jobsData?.items?.length) {
+    if (jobsData?.items) {
       const mapped = jobsData.items.map(mapApiJob)
       setJobs(mapped)
       if (initialJobId) {
@@ -238,27 +284,27 @@ function JobsPageContent() {
   const categories = ["All", "Full Stack", "Frontend", "Backend", "AI/ML", "DevOps/Cloud", "Mobile", "Design/Product"]
 
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
+    <div className="flex min-h-svh flex-col bg-white text-foreground">
       <Navbar />
 
       {/* Success Toast */}
-      {jobs.length === 0 && (
-        <div className="mx-auto max-w-3xl px-4 pt-4 text-sm text-muted-foreground">Loading live remote roles from Remotive & Jobicy…</div>
+      {(isJobsLoading || isJobsFetching) && jobs.length === 0 && (
+        <div className="mx-auto max-w-3xl px-4 pt-4 text-sm text-muted-foreground">Loading live India tech roles…</div>
       )}
 
       {applySuccessToast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-card p-4 text-emerald-900 shadow-xl animate-in slide-in-from-bottom-5 duration-300">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-emerald-200 bg-white p-4 text-emerald-900 shadow-xl animate-in slide-in-from-bottom-5 duration-300">
           <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
           <span className="text-sm font-medium">{applySuccessToast}</span>
         </div>
       )}
 
       {/* Hero Header */}
-      <section className="border-b border-border bg-secondary/60 py-8 px-4 sm:px-6 lg:px-8">
+      <section className="border-b border-border bg-white py-8 px-4 sm:px-6 lg:px-8">
         <div className="container mx-auto">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-secondary dark:bg-secondary px-3 py-1 text-xs font-semibold text-primary dark:text-brand-accent mb-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-black px-3 py-1 text-xs font-semibold text-primary dark:text-brand-accent mb-2">
                 <Briefcase className="h-3.5 w-3.5" />
                 Curated Career Opportunities
               </div>
@@ -272,21 +318,21 @@ function JobsPageContent() {
 
             {/* Resume Status Pill */}
             {resume && (
-              <div className="rounded-2xl border border-border bg-secondary p-4 shadow-xs flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary dark:bg-primary/20 dark:text-brand-accent">
+              <div className="rounded-2xl border border-border bg-whtie p-4 shadow-xs flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-whtie text-primary dark:bg-primary/20 dark:text-brand-accent">
                   <UserCheck className="h-5 w-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-foreground">{resume.header.fullName}</span>
-                    <span className="rounded-full bg-secondary dark:bg-secondary px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-full bg-white dark:bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                       Active Resume
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">{resume.header.title}</p>
                 </div>
                 <Link href="/resume">
-                  <Button variant="ghost" size="sm" className="h-8 text-xs text-primary hover:bg-secondary">
+                  <Button variant="ghost" size="sm" className="h-8 text-xs text-primary hover:bg-white">
                     Edit
                   </Button>
                 </Link>
@@ -303,7 +349,7 @@ function JobsPageContent() {
                 placeholder="Search by job title, skill (e.g. Next.js, Python), or company..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-11 w-full rounded-xl border border-border bg-secondary pl-10 pr-4 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
+                className="h-11 w-full rounded-xl border border-border bg-white pl-10 pr-4 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
               />
             </div>
 
@@ -311,7 +357,7 @@ function JobsPageContent() {
               <select
                 value={selectedWorkplace}
                 onChange={(e) => setSelectedWorkplace(e.target.value)}
-                className="h-11 rounded-xl border border-border bg-secondary px-3 text-xs font-medium shadow-xs"
+                className="h-11 rounded-xl border border-border bg-white px-3 text-xs font-medium shadow-xs"
               >
                 <option value="All">All Locations</option>
                 <option value="Remote">Remote Only</option>
@@ -322,7 +368,7 @@ function JobsPageContent() {
               <select
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="h-11 rounded-xl border border-border bg-secondary px-3 text-xs font-medium shadow-xs"
+                className="h-11 rounded-xl border border-border bg-white px-3 text-xs font-medium shadow-xs"
               >
                 <option value="All">All Job Types</option>
                 <option value="Full-time">Full-time</option>
@@ -348,11 +394,10 @@ function JobsPageContent() {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
-                  selectedCategory === cat
-                    ? "bg-primary text-white shadow-xs"
-                    : "bg-secondary border border-border text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
-                }`}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === cat
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white border border-border text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+                  }`}
               >
                 {cat}
               </button>
@@ -364,10 +409,10 @@ function JobsPageContent() {
       {/* Main Content */}
       <main className="flex-1 py-8">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          
+
           {/* TOP 3 RECOMMENDED SECTION (IF RESUME AVAILABLE) */}
           {!searchQuery && selectedCategory === "All" && !onlySaved && (
-            <section className="rounded-2xl border-2 border-primary/20 bg-gradient-to-b from-secondary to-transparent dark:from-primary/10 p-6 sm:p-8">
+            <section className="rounded-2xl border-2 border-primary/20 bg-gradient-to-b from-white to-transparent dark:from-primary/10 p-6 sm:p-8">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary dark:text-brand-accent mb-1">
@@ -378,7 +423,7 @@ function JobsPageContent() {
                   </h2>
                 </div>
                 <Link href="/resume">
-                  <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-primary hover:bg-secondary">
+                  <Button variant="ghost" size="sm" className="h-8 gap-1 text-xs text-primary hover:bg-white">
                     Analyze / Update Resume
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
@@ -390,19 +435,17 @@ function JobsPageContent() {
                   <div
                     key={job.id}
                     onClick={() => setActiveJob(job)}
-                    className="cursor-pointer flex flex-col justify-between rounded-xl border border-border bg-secondary p-5 shadow-xs transition-all hover:border-primary hover:shadow-md group"
+                    className="cursor-pointer flex flex-col justify-between rounded-xl border border-border bg-white p-5 shadow-xs transition-all hover:border-primary hover:shadow-md group"
                   >
                     <div>
                       <div className="flex items-start justify-between">
-                        <div className={`flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${job.companyColor} text-white font-black text-base shadow-xs`}>
-                          {job.companyLogo?.startsWith("http") ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={job.companyLogo} alt="" className="h-full w-full object-cover rounded-2xl" />
-                          ) : (
-                            job.companyLogo || job.company.slice(0, 2).toUpperCase()
-                          )}
-                        </div>
-                        <span className="rounded-full bg-secondary dark:bg-secondary px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                        <CompanyLogo
+                          company={job.company}
+                          companyLogo={job.companyLogo}
+                          companyColor={job.companyColor}
+                          className="h-12 w-12 rounded-xl text-base shadow-xs"
+                        />
+                        <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                           {job.matchScore}% Match
                         </span>
                       </div>
@@ -419,10 +462,10 @@ function JobsPageContent() {
                       <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-primary dark:text-brand-accent">
                         <span>{job.salary}</span>
                         <span>•</span>
-                        <span className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-foreground dark:text-foreground">{job.workplaceType}</span>
+                        <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-foreground dark:text-foreground">{job.workplaceType}</span>
                       </div>
 
-                      <div className="mt-3 rounded-lg bg-secondary/80 p-2.5 text-xs text-foreground dark:bg-primary/10 dark:text-accent-muted">
+                      <div className="mt-3 rounded-lg bg-white/80 p-2.5 text-xs text-foreground dark:bg-primary/10 dark:text-accent-muted">
                         <p className="font-medium">
                           💡 {job.matchReasons?.[0] || "Strong alignment with your core technical skills"}
                         </p>
@@ -430,7 +473,7 @@ function JobsPageContent() {
 
                       <div className="mt-3 flex flex-wrap gap-1">
                         {job.tags.slice(0, 3).map((tag, tIdx) => (
-                          <span key={tIdx} className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                          <span key={tIdx} className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                             {tag}
                           </span>
                         ))}
@@ -470,14 +513,14 @@ function JobsPageContent() {
             </div>
 
             {filteredJobs.length === 0 ? (
-              <div className="rounded-2xl border border-border bg-secondary p-12 text-center">
+              <div className="rounded-2xl border border-border bg-white p-12 text-center">
                 <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
                 <h3 className="mt-3 text-lg font-bold">No jobs match your search</h3>
                 <p className="text-sm text-muted-foreground mt-1">
                   Try adjusting your filters, clearing the search query, or checking another category.
                 </p>
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => {
                     setSearchQuery("")
                     setSelectedCategory("All")
@@ -491,8 +534,10 @@ function JobsPageContent() {
                 </Button>
               </div>
             ) : (
-              <div className="space-y-3">
-                {filteredJobs.map((job) => {
+              <div className="space-x-4 flex ">
+<div className="space-y-4">
+
+{filteredJobs.map((job) => {
                   const isSaved = savedJobIds.includes(job.id)
                   const isApplied = appliedJobIds.includes(job.id)
 
@@ -500,18 +545,16 @@ function JobsPageContent() {
                     <div
                       key={job.id}
                       onClick={() => setActiveJob(job)}
-                      className="cursor-pointer rounded-2xl border border-border bg-secondary p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                      className="cursor-pointer rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
                     >
                       {/* Left: Logo & Job Details */}
                       <div className="flex items-start gap-4">
-                        <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${job.companyColor} text-white font-black text-lg shadow-sm group-hover:scale-105 transition-transform`}>
-                          {job.companyLogo?.startsWith("http") ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={job.companyLogo} alt="" className="h-full w-full object-cover rounded-2xl" />
-                          ) : (
-                            job.companyLogo || job.company.slice(0, 2).toUpperCase()
-                          )}
-                        </div>
+                        <CompanyLogo
+                          company={job.company}
+                          companyLogo={job.companyLogo}
+                          companyColor={job.companyColor}
+                          className="h-14 w-14 shrink-0 rounded-2xl text-lg shadow-sm group-hover:scale-105 transition-transform"
+                        />
 
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -519,12 +562,12 @@ function JobsPageContent() {
                               {job.title}
                             </h3>
                             {job.featured && (
-                              <span className="rounded-full bg-secondary dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
+                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
                                 Featured
                               </span>
                             )}
                             {job.matchScore && (
-                              <span className="rounded-full bg-secondary dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                                 {job.matchScore}% Match
                               </span>
                             )}
@@ -539,14 +582,14 @@ function JobsPageContent() {
 
                           {/* Tags */}
                           <div className="pt-2 flex flex-wrap gap-1.5">
-                            <span className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                               {job.workplaceType}
                             </span>
-                            <span className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                               {job.jobType}
                             </span>
                             {job.tags.slice(0, 4).map((tag, idx) => (
-                              <span key={idx} className="rounded-md bg-secondary dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                              <span key={idx} className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
                                 {tag}
                               </span>
                             ))}
@@ -560,7 +603,7 @@ function JobsPageContent() {
                           variant="ghost"
                           size="icon"
                           onClick={(e) => handleToggleSave(job.id, e)}
-                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-secondary dark:bg-primary/20" : "text-muted-foreground"}`}
+                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-white dark:bg-primary/20" : "text-muted-foreground"}`}
                         >
                           <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
                         </Button>
@@ -569,9 +612,8 @@ function JobsPageContent() {
                           size="sm"
                           variant={isApplied ? "outline" : "default"}
                           onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${
-                            isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
-                          }`}
+                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
+                            }`}
                         >
                           {isApplied ? (
                             <>
@@ -589,6 +631,197 @@ function JobsPageContent() {
                     </div>
                   )
                 })}
+
+</div>
+                <div className="space-y-4">
+                {filteredJobs.map((job) => {
+                  const isSaved = savedJobIds.includes(job.id)
+                  const isApplied = appliedJobIds.includes(job.id)
+
+                  return (
+                    <div
+                      key={job.id}
+                      onClick={() => setActiveJob(job)}
+                      className="cursor-pointer rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                    >
+                      {/* Left: Logo & Job Details */}
+                      <div className="flex items-start gap-4">
+                        <CompanyLogo
+                          company={job.company}
+                          companyLogo={job.companyLogo}
+                          companyColor={job.companyColor}
+                          className="h-14 w-14 shrink-0 rounded-2xl text-lg shadow-sm group-hover:scale-105 transition-transform"
+                        />
+
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base sm:text-lg font-bold group-hover:text-primary transition-colors">
+                              {job.title}
+                            </h3>
+                            {job.featured && (
+                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
+                                Featured
+                              </span>
+                            )}
+                            {job.matchScore && (
+                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                {job.matchScore}% Match
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            <span className="font-semibold text-foreground">{job.company}</span>
+                            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.location}</span>
+                            <span className="flex items-center gap-1"><DollarSign className="h-3.5 w-3.5" /> {job.salary}</span>
+                            <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {job.postedDate}</span>
+                          </div>
+
+                          {/* Tags */}
+                          <div className="pt-2 flex flex-wrap gap-1.5">
+                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                              {job.workplaceType}
+                            </span>
+                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                              {job.jobType}
+                            </span>
+                            {job.tags.slice(0, 4).map((tag, idx) => (
+                              <span key={idx} className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right: Actions */}
+                      <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => handleToggleSave(job.id, e)}
+                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-white dark:bg-primary/20" : "text-muted-foreground"}`}
+                        >
+                          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant={isApplied ? "outline" : "default"}
+                          onClick={(e) => handleOpenApplyModal(job, e)}
+                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
+                            }`}
+                        >
+                          {isApplied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              Applied
+                            </>
+                          ) : (
+                            <>
+                              Quick Apply
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+                {filteredJobs.map((job) => {
+                  const isSaved = savedJobIds.includes(job.id)
+                  const isApplied = appliedJobIds.includes(job.id)
+
+                  return (
+                    <div
+                      key={job.id}
+                      onClick={() => setActiveJob(job)}
+                      className="cursor-pointer rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
+                    >
+                      {/* Left: Logo & Job Details */}
+                      <div className="flex items-start gap-4">
+                        <CompanyLogo
+                          company={job.company}
+                          companyLogo={job.companyLogo}
+                          companyColor={job.companyColor}
+                          className="h-14 w-14 shrink-0 rounded-2xl text-lg shadow-sm group-hover:scale-105 transition-transform"
+                        />
+
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base sm:text-lg font-bold group-hover:text-primary transition-colors">
+                              {job.title}
+                            </h3>
+                            {job.featured && (
+                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
+                                Featured
+                              </span>
+                            )}
+                            {job.matchScore && (
+                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                {job.matchScore}% Match
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                            <span className="font-semibold text-foreground">{job.company}</span>
+                            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.location}</span>
+                            <span className="flex items-center gap-1"><DollarSign className="h-3.5 w-3.5" /> {job.salary}</span>
+                            <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {job.postedDate}</span>
+                          </div>
+
+                          {/* Tags */}
+                          <div className="pt-2 flex flex-wrap gap-1.5">
+                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                              {job.workplaceType}
+                            </span>
+                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                              {job.jobType}
+                            </span>
+                            {job.tags.slice(0, 4).map((tag, idx) => (
+                              <span key={idx} className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right: Actions */}
+                      <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => handleToggleSave(job.id, e)}
+                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-white dark:bg-primary/20" : "text-muted-foreground"}`}
+                        >
+                          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant={isApplied ? "outline" : "default"}
+                          onClick={(e) => handleOpenApplyModal(job, e)}
+                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary text-white hover:bg-primary-hover"
+                            }`}
+                        >
+                          {isApplied ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              Applied
+                            </>
+                          ) : (
+                            <>
+                              Quick Apply
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}</div>
               </div>
             )}
           </section>
@@ -600,18 +833,16 @@ function JobsPageContent() {
       {activeJob && (
         <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
           <div className="flex h-full w-full max-w-2xl flex-col bg-background p-6 shadow-2xl sm:rounded-3xl overflow-y-auto">
-            
+
             {/* Drawer Header */}
             <div className="flex items-start justify-between border-b pb-4">
               <div className="flex items-center gap-3">
-                <div className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${activeJob.companyColor} text-white font-black text-xl shadow-md`}>
-                  {activeJob.companyLogo?.startsWith("http") ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={activeJob.companyLogo} alt="" className="h-full w-full object-cover rounded-2xl" />
-                  ) : (
-                    activeJob.companyLogo || activeJob.company.slice(0, 2).toUpperCase()
-                  )}
-                </div>
+                <CompanyLogo
+                  company={activeJob.company}
+                  companyLogo={activeJob.companyLogo}
+                  companyColor={activeJob.companyColor}
+                  className="h-14 w-14 rounded-2xl text-xl shadow-md"
+                />
                 <div>
                   <h2 className="text-xl font-bold tracking-tight">{activeJob.title}</h2>
                   <p className="text-xs text-muted-foreground">{activeJob.company} • {activeJob.department}</p>
@@ -656,7 +887,7 @@ function JobsPageContent() {
 
             {/* Match Insights */}
             {activeJob.matchReasons && activeJob.matchReasons.length > 0 && (
-              <div className="mt-4 rounded-xl border border-border bg-secondary/70 dark:border-primary/30 dark:bg-primary/10 p-4 text-xs">
+              <div className="mt-4 rounded-xl border border-border bg-white/70 dark:border-primary/30 dark:bg-primary/10 p-4 text-xs">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-primary dark:text-brand-accent">
                     Why this matches your resume ({activeJob.matchScore}% Match):
@@ -748,9 +979,8 @@ function JobsPageContent() {
                 {resumeVersions.map((v) => (
                   <label
                     key={v.id}
-                    className={`flex items-center justify-between rounded-xl border p-3 cursor-pointer text-xs transition-all ${
-                      selectedResumeVersion === v.versionName ? "border-primary bg-secondary/70 dark:bg-primary/10" : "hover:bg-muted/50"
-                    }`}
+                    className={`flex items-center justify-between rounded-xl border p-3 cursor-pointer text-xs transition-all ${selectedResumeVersion === v.versionName ? "border-primary bg-white/70 dark:bg-primary/10" : "hover:bg-muted/50"
+                      }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <input
@@ -766,7 +996,7 @@ function JobsPageContent() {
                       </div>
                     </div>
                     {v.versionName.includes("v2") && (
-                      <span className="rounded-full bg-secondary dark:bg-secondary px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <span className="rounded-full bg-white dark:bg-secondary px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                         Recommended (95 pts)
                       </span>
                     )}
@@ -807,7 +1037,7 @@ export default function JobsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background flex flex-col">
+        <div className="min-h-screen bg-white flex flex-col">
           <Navbar />
           <div className="flex-1 flex items-center justify-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />

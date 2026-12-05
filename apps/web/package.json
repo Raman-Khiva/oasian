@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "doppler run -p oasian-web -c dev -- next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

@@ -12,7 +12,7 @@ import {
 } from "./schemas.js"
 import { requireUserId } from "./middleware/auth.js"
 import { analyzeResumeText } from "./lib/resume-analyzer.js"
-import { ensureJobsFresh, syncJobsFromProviders } from "./lib/job-sync.js"
+import { syncAtsJobsToDatabase, startPeriodicAtsJobSync } from "./lib/ats-job-sync.js"
 import {
   GetMeResponse,
   ClerkWebhookBody,
@@ -49,7 +49,8 @@ app.use(pinoHttp({ logger }))
 
 function iso(d: Date | string | undefined | null) {
   if (!d) return new Date().toISOString()
-  return new Date(d).toISOString()
+  const parsed = new Date(d)
+  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString()
 }
 
 function mapUser(doc: any) {
@@ -107,6 +108,20 @@ function mapAnalysis(doc: any) {
     extracted: doc.extracted || undefined,
     createdAt: iso(doc.createdAt),
   }
+}
+
+function parseQueryArray(value: unknown): string[] | undefined {
+  if (!value) return undefined
+  const parts = ([] as unknown[])
+    .concat(value)
+    .flatMap((v) => String(v).split(","))
+    .map((v) => v.trim())
+    .filter(Boolean)
+  return parts.length ? parts : undefined
+}
+
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
 
 function mapJob(doc: any) {
@@ -384,13 +399,18 @@ app.get("/v1/analyses/:analysisId", requireUserId, async (req: Request, res: Res
   }
 })
 
-// jobs routes
+// jobs routes (backed by MongoDB, periodically synced from ATS sources)
 
-// sync jobs from free providers (Remotive + Jobicy)
+// trigger ATS sync manually
 app.post("/v1/jobs/sync", async (_req: Request, res: Response) => {
   try {
-    const result = await syncJobsFromProviders()
-    return res.status(200).json({ ok: true as const, ...result })
+    const result = await syncAtsJobsToDatabase({ forceRefresh: true })
+    return res.status(200).json({
+      ok: true as const,
+      fetched: result.fetched,
+      upserted: result.inserted,
+      sources: result.sources,
+    })
   } catch (err: any) {
     return res.status(500).json({ error: "internal_error", message: err?.message || "Sync failed" })
   }
@@ -399,41 +419,57 @@ app.post("/v1/jobs/sync", async (_req: Request, res: Response) => {
 // list jobs route
 app.get("/v1/jobs", async (req: Request, res: Response) => {
   try {
-    await ensureJobsFresh().catch((err) => {
-      console.warn("[jobs] auto-sync warning:", err?.message || err)
-    })
     const raw = {
-      q: typeof req.query.q === "string" ? req.query.q : undefined,
-      location: typeof req.query.location === "string" ? req.query.location : undefined,
-      category: typeof req.query.category === "string" ? req.query.category : undefined,
-      workplaceType: req.query.workplaceType
-        ? ([] as string[]).concat(req.query.workplaceType as any)
-        : undefined,
-      jobType: req.query.jobType
-        ? ([] as string[]).concat(req.query.jobType as any)
-        : undefined,
+      q: typeof req.query.q === "string" && req.query.q.trim() ? req.query.q.trim() : undefined,
+      location:
+        typeof req.query.location === "string" && req.query.location.trim()
+          ? req.query.location.trim()
+          : undefined,
+      category:
+        typeof req.query.category === "string" && req.query.category.trim()
+          ? req.query.category.trim()
+          : undefined,
+      workplaceType: parseQueryArray(req.query.workplaceType ?? req.query["workplaceType[]"]),
+      jobType: parseQueryArray(req.query.jobType ?? req.query["jobType[]"]),
       page: req.query.page ? Number(req.query.page) : 1,
       pageSize: req.query.pageSize ? Number(req.query.pageSize) : 20,
     }
     const query = ListJobsQueryParams.parse(raw)
+
     const filter: any = { status: "active" }
     if (query.q) {
+      const regex = new RegExp(escapeRegex(query.q), "i")
       filter.$or = [
-        { title: { $regex: query.q, $options: "i" } },
-        { company: { $regex: query.q, $options: "i" } },
-        { description: { $regex: query.q, $options: "i" } },
+        { title: regex },
+        { company: regex },
+        { description: regex },
+        { location: regex },
+        { tags: regex },
       ]
     }
-    if (query.location) filter.location = { $regex: query.location, $options: "i" }
-    if (query.category) filter.category = query.category
-    if (query.workplaceType?.length) filter.workplaceType = { $in: query.workplaceType }
-    if (query.jobType?.length) filter.jobType = { $in: query.jobType }
+    if (query.location) {
+      filter.location = new RegExp(escapeRegex(query.location), "i")
+    }
+    if (query.category) {
+      filter.category = new RegExp(`^${escapeRegex(query.category)}$`, "i")
+    }
+    if (query.workplaceType?.length) {
+      filter.workplaceType = { $in: query.workplaceType }
+    }
+    if (query.jobType?.length) {
+      filter.jobType = { $in: query.jobType }
+    }
 
     const skip = (query.page - 1) * query.pageSize
     const [docs, total] = await Promise.all([
-      Job.find(filter).sort({ postedAt: -1 }).skip(skip).limit(query.pageSize).lean(),
+      Job.find(filter)
+        .sort({ postedAt: -1 })
+        .skip(skip)
+        .limit(query.pageSize)
+        .lean(),
       Job.countDocuments(filter),
     ])
+
     const data = ListJobsResponse.parse({
       items: docs.map(mapJob),
       total,
@@ -453,7 +489,7 @@ app.get("/v1/jobs", async (req: Request, res: Response) => {
 app.get("/v1/jobs/:jobId", async (req: Request, res: Response) => {
   try {
     const params = GetJobParams.parse(req.params)
-    const doc = await Job.findById(params.jobId).lean()
+    const doc = await Job.findOne({ _id: params.jobId, status: "active" }).lean()
     if (!doc) {
       return res.status(404).json({ error: "not_found", message: "Job not found" })
     }
@@ -471,19 +507,20 @@ app.get("/v1/jobs/:jobId", async (req: Request, res: Response) => {
 app.get("/v1/recommendations", requireUserId, async (req: Request, res: Response) => {
   try {
     const userId = req.userId!
-    await ensureJobsFresh().catch(() => {})
+    const validId = mongoose.isValidObjectId(userId)
     const [profile, latestAnalysis, jobs] = await Promise.all([
-      Profile.findOne({ userId }).lean(),
-      ResumeAnalysis.findOne({ userId }).sort({ createdAt: -1 }).lean(),
-      Job.find({ status: "active" }).sort({ postedAt: -1 }).limit(40).lean(),
+      validId ? Profile.findOne({ userId }).lean() : Promise.resolve(null),
+      validId ? ResumeAnalysis.findOne({ userId }).sort({ createdAt: -1 }).lean() : Promise.resolve(null),
+      Job.find({ status: "active" }).sort({ postedAt: -1 }).limit(200).lean(),
     ])
+    const mappedJobs = jobs.map(mapJob)
     const skillSet = new Set(
       [
         ...(profile?.skills || []),
         ...(latestAnalysis?.extracted?.skills || []),
       ].map((s) => String(s).toLowerCase()),
     )
-    const ranked = jobs
+    const ranked = mappedJobs
       .map((job) => {
         const hay = `${job.title} ${job.category || ""} ${(job.tags || []).join(" ")} ${job.description}`
           .toLowerCase()
@@ -498,7 +535,7 @@ app.get("/v1/recommendations", requireUserId, async (req: Request, res: Response
       .slice(0, 4)
 
     const data = GetRecommendationsResponse.parse({
-      items: ranked.map(({ job, matchScore }) => ({ ...mapJob(job), matchScore })),
+      items: ranked.map(({ job, matchScore }) => ({ ...job, matchScore })),
     })
     return res.status(200).json(data)
   } catch (err: any) {
@@ -623,18 +660,21 @@ app.delete("/v1/applications/:applicationId", requireUserId, async (req: Request
   }
 })
 
-const port = Number(process.env.PORT || 4001)
+const port = Number(process.env.PORT || 4000)
 const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URL || "mongodb+srv://ramandeep01167_db_user:g4EVM0pDvS2RcHIB@main.lqe7oyq.mongodb.net/";
-
-
-
-
 
 
 mongoose
   .connect(mongoUri)
-  .then(() => {
+  .then(async () => {
     console.log("DB connected successfully!");
+    startPeriodicAtsJobSync()
+    try {
+      const bootstrapSync = await syncAtsJobsToDatabase({ forceRefresh: true })
+      logger.info({ bootstrapSync }, "ATS bootstrap sync completed")
+    } catch (error) {
+      logger.error({ error }, "ATS bootstrap sync failed")
+    }
     app.listen(port, () => {
       console.log(`app started successfully at port ${port}`);
     })
