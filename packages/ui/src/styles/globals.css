@@ -57,19 +57,19 @@
 
 :root {
     /* Backgrounds */
-    --background: #FBF0E9;
-    --surface: #F6E8E1;
-    --surface-secondary: #F0DFD6;
+    --background: #FFF;
+    --surface: #FFF;
+    --surface-secondary: #FFF;
 
     /* Brand */
-    --primary: #6C061E;
-    --primary-hover: #4A0213;
+    --primary: #000;
+    --primary-hover: #FFF;
     --brand-accent: #8D192D;
     --primary-foreground: #FFFFFF;
 
     /* Typography */
     --foreground: #1B0507;
-    --text-primary: #1B0507;
+    --text-primary: #000;
     --text-secondary: #4A3435;
 
     /* Borders and details */
@@ -77,13 +77,15 @@
     --accent-muted: #B69B98;
 
     /* Mapped shadcn tokens — warm cream surfaces (not pure white) */
-    --card: #F6E8E1;
+
+    --text: #8D192D;
+    --card: #FFF;
     --card-foreground: #1B0507;
     --popover: #F6E8E1;
     --popover-foreground: #1B0507;
-    --secondary: #F6E8E1;
+    --secondary: #FFF;
     --secondary-foreground: #1B0507;
-    --muted: #F6E8E1;
+    --muted: #FFF;
     --muted-foreground: #4A3435;
     --accent: #F6E8E1;
     --accent-foreground: #6C061E;

@@ -69,7 +69,7 @@ export default function Page() {
                     className="rounded-2xl border border-border bg-surface-secondary/70 p-6 shadow-xs hover:border-primary/40 hover:bg-surface transition-all hover:shadow-md flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-primary mb-4">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/80 text-secondary mb-4">
                         <Icon className="h-6 w-6" />
                       </div>
                       <h3 className="font-bold text-lg text-foreground">{feature.title}</h3>
@@ -80,7 +80,7 @@ export default function Page() {
                     <div className="mt-6 pt-4 border-t border-border">
                       <Link
                         href={feature.href}
-                        className="text-xs font-semibold text-primary flex items-center gap-1 hover:underline"
+                        className="text-xs font-semibold text-text flex items-center gap-1 hover:underline"
                       >
                         {feature.cta} <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
@@ -90,7 +90,7 @@ export default function Page() {
               })}
             </div>
 
-            <div className="mt-16 rounded-3xl bg-brand-gradient p-8 sm:p-12 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="mt-16 rounded-3xl bg-primary/90 p-8 sm:p-12 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
               <div className="space-y-2 text-center md:text-left">
                 <h3 className="text-2xl sm:text-3xl font-black">
                   Ready to upgrade your resume and get hired?

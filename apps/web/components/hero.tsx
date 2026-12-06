@@ -40,7 +40,7 @@ export function Hero() {
               <Link href="/resume">
                 <Button
                   size="lg"
-                  className="group h-12 w-full min-[400px]:w-auto bg-brand-gradient px-8 text-white shadow-lg shadow-primary/25 hover:opacity-95"
+                  className="group h-12 w-full min-[400px]:w-auto bg-primary px-8 text-white shadow-lg shadow-primary/25 hover:opacity-95"
                 >
                   Analyze Resume Free
                   <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -60,10 +60,10 @@ export function Hero() {
             <div className="mx-auto flex w-fit items-center justify-center gap-4 border-t border-border pt-4 text-sm text-muted-foreground lg:mx-0 lg:justify-start">
               <div className="flex -space-x-2">
                 {[
-                  "from-[#8D192D] to-[#6C061E]",
-                  "from-[#B69B98] to-[#8D192D]",
-                  "from-[#6C061E] to-[#4A0213]",
-                  "from-[#EEDACF] to-[#B69B98]",
+                  "from-[#000] to-[#FFF]",
+                  "from-[#000] to-[#FFF]",
+                  "from-[#000] to-[#FFF]",
+                  "from-[#000] to-[#FFF]",
                 ].map((grad, i) => (
                   <div
                     key={i}

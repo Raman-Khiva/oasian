@@ -612,7 +612,7 @@ function JobsPageContent() {
                           size="sm"
                           variant={isApplied ? "outline" : "default"}
                           onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-black text-white hover:bg-primary-hover"
+                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary/85 text-white hover:bg-primary-hover"
                             }`}
                         >
                           {isApplied ? (

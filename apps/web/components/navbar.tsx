@@ -34,7 +34,7 @@ export function Navbar() {
       <div className="container mx-auto flex h-16 w-full items-center justify-between px-4 md:px-8">
         <div className="flex items-center gap-6">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="h-9 w-9">
+             <div className="h-9 w-9">
               <img src="logo-oasian.png" alt="logo"/>
             </div>
             <span className="text-2xl font-black tracking-tight text-white">
@@ -68,7 +68,7 @@ export function Navbar() {
 
         <div className="hidden items-center gap-3 md:flex">
           <Link href="/resume">
-            <Button className="gap-2 bg-white -gradient text-black shadow-md shadow-primary/20 hover:opacity-95">
+            <Button className="gap-2 bg-white text-black shadow-md shadow-primary/20 hover:opacity-95">
               <FileText className="h-4 w-4" />
               Analyze Resume
             </Button>
