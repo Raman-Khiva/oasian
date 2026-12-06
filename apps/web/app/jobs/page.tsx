@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, Suspense } from "react"
+import { useState, useEffect, useMemo, useRef, Suspense } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Navbar } from "@/components/navbar"
@@ -32,6 +32,8 @@ import {
   CheckCircle2,
   SlidersHorizontal,
   ChevronRight,
+  ChevronLeft,
+  ChevronDown,
   ExternalLink,
   Building2,
   UserCheck,
@@ -81,6 +83,294 @@ function CompanyLogo({
   )
 }
 
+function FilterGroup({
+  title,
+  options,
+  value,
+  onChange,
+}: {
+  title: string
+  options: { value: string; label: string; count?: number }[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <fieldset>
+      <legend className="text-xs font-bold uppercase tracking-wide text-foreground">
+        {title}
+      </legend>
+      <div className="mt-2.5 space-y-1">
+        {options.map((option) => {
+          const isActive = value === option.value
+          return (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => onChange(option.value)}
+              aria-pressed={isActive}
+              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
+                isActive
+                  ? "bg-primary font-semibold text-white shadow-xs"
+                  : "text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <span
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                    isActive ? "border-white" : "border-border"
+                  }`}
+                >
+                  {isActive && <span className="h-2 w-2 rounded-full bg-white" />}
+                </span>
+                {option.label}
+              </span>
+              {typeof option.count === "number" && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    isActive
+                      ? "bg-white/20 text-white"
+                      : "bg-surface-secondary text-muted-foreground"
+                  }`}
+                >
+                  {option.count}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
+
+const JOBS_PER_PAGE = 30
+
+// UI filter values -> API enum values (see ListJobsQueryParams)
+const WORKPLACE_API_VALUES: Record<string, string> = {
+  Remote: "remote",
+  Hybrid: "hybrid",
+  "On-site": "onsite",
+}
+const JOB_TYPE_API_VALUES: Record<string, string> = {
+  "Full-time": "full_time",
+  Contract: "contract",
+  Internship: "internship",
+}
+
+function getPageNumbers(currentPage: number, totalPages: number): Array<number | "..."> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1)
+  }
+  const pages = Array.from(
+    new Set(
+      [1, 2, currentPage - 1, currentPage, currentPage + 1, totalPages - 1, totalPages].filter(
+        (p) => p >= 1 && p <= totalPages,
+      ),
+    ),
+  ).sort((a, b) => a - b)
+
+  const result: Array<number | "..."> = []
+  pages.forEach((page, index) => {
+    const prevPage = pages[index - 1]
+    if (prevPage !== undefined && page - prevPage > 1) result.push("...")
+    result.push(page)
+  })
+  return result
+}
+
+function JobsPagination({
+  currentPage,
+  totalPages,
+  onPageChange,
+  rangeLabel,
+}: {
+  currentPage: number
+  totalPages: number
+  onPageChange: (page: number) => void
+  rangeLabel: string
+}) {
+  if (totalPages <= 1) return null
+
+  const pageButtonClass = (isActive: boolean) =>
+    `flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-sm transition-colors ${
+      isActive
+        ? "border-primary bg-primary font-bold text-white shadow-xs"
+        : "border-border bg-white font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground"
+    }`
+
+  return (
+    <nav aria-label="Jobs pagination" className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs text-muted-foreground">{rangeLabel}</p>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          aria-label="Previous page"
+          className={`${pageButtonClass(false)} gap-1 pr-3 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:text-muted-foreground`}
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span className="hidden sm:inline">Previous</span>
+        </button>
+
+        {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+          page === "..." ? (
+            <span key={`ellipsis-${idx}`} className="px-1 text-sm text-muted-foreground">
+              …
+            </span>
+          ) : (
+            <button
+              key={page}
+              type="button"
+              onClick={() => onPageChange(page)}
+              aria-label={`Go to page ${page}`}
+              aria-current={page === currentPage ? "page" : undefined}
+              className={pageButtonClass(page === currentPage)}
+            >
+              {page}
+            </button>
+          ),
+        )}
+
+        <button
+          type="button"
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          aria-label="Next page"
+          className={`${pageButtonClass(false)} gap-1 pl-3 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:text-muted-foreground`}
+        >
+          <span className="hidden sm:inline">Next</span>
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    </nav>
+  )
+}
+
+function JobListingCard({
+  job,
+  isSaved,
+  isApplied,
+  onSelect,
+  onToggleSave,
+  onApply,
+}: {
+  job: Job
+  isSaved: boolean
+  isApplied: boolean
+  onSelect: (job: Job) => void
+  onToggleSave: (jobId: string, e?: React.MouseEvent) => void
+  onApply: (job: Job, e?: React.MouseEvent) => void
+}) {
+  return (
+    <div
+      onClick={() => onSelect(job)}
+      className="group flex h-full cursor-pointer flex-col rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <CompanyLogo
+          company={job.company}
+          companyLogo={job.companyLogo}
+          companyColor={job.companyColor}
+          className="h-11 w-11 shrink-0 rounded-xl text-base shadow-xs"
+        />
+        <div className="flex shrink-0 items-center gap-1.5">
+          {job.matchScore ? (
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 dark:bg-secondary dark:text-emerald-300">
+              {job.matchScore}% Match
+            </span>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => onToggleSave(job.id, e)}
+            aria-label={isSaved ? "Remove saved job" : "Save job"}
+            className={`h-9 w-9 rounded-full ${
+              isSaved
+                ? "bg-white text-primary dark:bg-primary/20"
+                : "text-muted-foreground"
+            }`}
+          >
+            <Bookmark
+              className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`}
+            />
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-1">
+        <h3 className="text-base leading-snug font-bold transition-colors group-hover:text-primary">
+          {job.title}
+          {job.featured && (
+            <span className="ml-2 inline-block rounded-full bg-white px-2.5 py-0.5 align-middle text-[10px] font-bold text-primary dark:bg-secondary dark:text-brand-accent">
+              Featured
+            </span>
+          )}
+        </h3>
+        <p className="text-xs font-semibold text-foreground">{job.company}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <MapPin className="h-3.5 w-3.5" /> {job.location}
+          </span>
+          <span className="flex items-center gap-1">
+            <DollarSign className="h-3.5 w-3.5" /> {job.salary}
+          </span>
+          <span className="flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" /> {job.postedDate}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-foreground dark:bg-secondary dark:text-foreground">
+          {job.workplaceType}
+        </span>
+        <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-foreground dark:bg-secondary dark:text-foreground">
+          {job.jobType}
+        </span>
+        {job.tags.slice(0, 4).map((tag, idx) => (
+          <span
+            key={idx}
+            className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-foreground dark:bg-secondary dark:text-foreground"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+
+      <div className="mt-auto pt-4">
+        <div className="flex items-center justify-between gap-2 border-t pt-3">
+          <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+            <Briefcase className="h-3 w-3" /> {job.experience}
+          </span>
+          <Button
+            size="sm"
+            variant={isApplied ? "outline" : "default"}
+            onClick={(e) => onApply(job, e)}
+            className={`h-9 gap-1.5 px-4 text-xs font-semibold ${
+              isApplied
+                ? "border-emerald-500 text-emerald-600"
+                : "bg-primary text-white hover:bg-primary-hover"
+            }`}
+          >
+            {isApplied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                Applied
+              </>
+            ) : (
+              <>
+                Quick Apply
+                <ChevronRight className="h-3.5 w-3.5" />
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function JobsPageContent() {
   const searchParams = useSearchParams();
   const initialJobId = searchParams.get("jobId")
@@ -98,12 +388,24 @@ function JobsPageContent() {
   const [selectedWorkplace, setSelectedWorkplace] = useState<string>("All")
   const [selectedType, setSelectedType] = useState<string>("All")
   const [onlySaved, setOnlySaved] = useState(false)
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  // Last server-reported total (kept across page fetches so totalPages
+  // doesn't flicker to 1 while RTK Query loads the next page)
+  const [totalJobs, setTotalJobs] = useState(0)
+  const listingsRef = useRef<HTMLElement | null>(null)
+
+  const totalPages = Math.max(1, Math.ceil(totalJobs / JOBS_PER_PAGE))
+  const effectivePage = Math.min(currentPage, totalPages)
 
   // Selected job for detail modal/drawer
   const [activeJob, setActiveJob] = useState<Job | null>(null)
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false)
   const [selectedResumeVersion, setSelectedResumeVersion] = useState<string>("")
   const [applySuccessToast, setApplySuccessToast] = useState<string | null>(null)
+
+  const apiWorkplace = WORKPLACE_API_VALUES[selectedWorkplace]
+  const apiJobType = JOB_TYPE_API_VALUES[selectedType]
 
   const {
     data: jobsData,
@@ -112,8 +414,10 @@ function JobsPageContent() {
   } = useListJobsQuery({
     q: searchQuery || undefined,
     category: selectedCategory !== "All" ? selectedCategory : undefined,
-    pageSize: 50,
-    page: 5
+    workplaceType: apiWorkplace ? [apiWorkplace] : undefined,
+    jobType: apiJobType ? [apiJobType] : undefined,
+    page: effectivePage,
+    pageSize: JOBS_PER_PAGE,
   })
   const { data: recommendationsData } = useGetRecommendationsQuery(undefined, {
     skip: !userId,
@@ -128,6 +432,7 @@ function JobsPageContent() {
     if (jobsData?.items) {
       const mapped = jobsData.items.map(mapApiJob)
       setJobs(mapped)
+      setTotalJobs(jobsData.total)
       if (initialJobId) {
         const found = mapped.find((j) => j.id === initialJobId)
         if (found) setActiveJob(found)
@@ -173,33 +478,46 @@ function JobsPageContent() {
     }
   }, [applySuccessToast])
 
-  // Filtered jobs
-  const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      // Query filter
-      const queryLower = searchQuery.toLowerCase()
-      const matchesQuery =
-        !searchQuery ||
-        job.title.toLowerCase().includes(queryLower) ||
-        job.company.toLowerCase().includes(queryLower) ||
-        job.tags.some(t => t.toLowerCase().includes(queryLower)) ||
-        job.location.toLowerCase().includes(queryLower)
+  // Search/category/workplace/job-type filtering and pagination are done
+  // server-side by the API (see useListJobsQuery above) — results are shown
+  // as returned. Only "Saved only" is local, applied to the current page.
+  const displayedJobs = useMemo(
+    () => (onlySaved ? jobs.filter((job) => savedJobIds.includes(job.id)) : jobs),
+    [jobs, onlySaved, savedJobIds],
+  )
 
-      // Category filter
-      const matchesCategory = selectedCategory === "All" || job.category === selectedCategory
+  const rangeStart = totalJobs === 0 ? 0 : (effectivePage - 1) * JOBS_PER_PAGE + 1
+  const rangeEnd = Math.min(effectivePage * JOBS_PER_PAGE, totalJobs)
+  const rangeLabel = onlySaved
+    ? `Showing ${displayedJobs.length} saved ${displayedJobs.length === 1 ? "job" : "jobs"} on this page`
+    : `Showing ${rangeStart}–${rangeEnd} of ${totalJobs} jobs`
 
-      // Workplace filter
-      const matchesWorkplace = selectedWorkplace === "All" || job.workplaceType === selectedWorkplace
+  const handlePageChange = (page: number) => {
+    setCurrentPage(Math.min(Math.max(page, 1), totalPages))
+    listingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
 
-      // Type filter
-      const matchesType = selectedType === "All" || job.jobType === selectedType
-
-      // Saved filter
-      const matchesSaved = !onlySaved || savedJobIds.includes(job.id)
-
-      return matchesQuery && matchesCategory && matchesWorkplace && matchesType && matchesSaved
-    })
-  }, [jobs, searchQuery, selectedCategory, selectedWorkplace, selectedType, onlySaved, savedJobIds])
+  // Filter changes always return to the first page
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value)
+    setCurrentPage(1)
+  }
+  const handleCategoryChange = (value: string) => {
+    setSelectedCategory(value)
+    setCurrentPage(1)
+  }
+  const handleWorkplaceChange = (value: string) => {
+    setSelectedWorkplace(value)
+    setCurrentPage(1)
+  }
+  const handleTypeChange = (value: string) => {
+    setSelectedType(value)
+    setCurrentPage(1)
+  }
+  const handleSavedOnlyChange = (value: boolean) => {
+    setOnlySaved(value)
+    setCurrentPage(1)
+  }
 
   // Top recommended jobs
   const top3Recommended = useMemo(() => {
@@ -282,6 +600,54 @@ function JobsPageContent() {
   }
 
   const categories = ["All", "Full Stack", "Frontend", "Backend", "AI/ML", "DevOps/Cloud", "Mobile", "Design/Product"]
+  const workplaces = ["All", "Remote", "Hybrid", "On-site"]
+  const jobTypes = ["All", "Full-time", "Contract", "Internship"]
+
+  const countBy = (predicate: (job: Job) => boolean) =>
+    jobs.filter(predicate).length
+
+  const categoryOptions = categories.map((category) => ({
+    value: category,
+    label: category === "All" ? "All Categories" : category,
+    count:
+      category === "All"
+        ? jobs.length
+        : countBy((job) => job.category === category),
+  }))
+
+  const workplaceOptions = workplaces.map((workplace) => ({
+    value: workplace,
+    label: workplace === "All" ? "All Locations" : workplace,
+    count:
+      workplace === "All"
+        ? jobs.length
+        : countBy((job) => job.workplaceType === workplace),
+  }))
+
+  const jobTypeOptions = jobTypes.map((jobType) => ({
+    value: jobType,
+    label: jobType === "All" ? "All Job Types" : jobType,
+    count:
+      jobType === "All"
+        ? jobs.length
+        : countBy((job) => job.jobType === jobType),
+  }))
+
+  const resetFilters = () => {
+    setSearchQuery("")
+    setSelectedCategory("All")
+    setSelectedWorkplace("All")
+    setSelectedType("All")
+    setOnlySaved(false)
+    setCurrentPage(1)
+  }
+
+  const activeFilterCount =
+    (searchQuery ? 1 : 0) +
+    (selectedCategory !== "All" ? 1 : 0) +
+    (selectedWorkplace !== "All" ? 1 : 0) +
+    (selectedType !== "All" ? 1 : 0) +
+    (onlySaved ? 1 : 0)
 
   return (
     <div className="flex min-h-svh flex-col bg-white text-foreground">
@@ -340,79 +706,130 @@ function JobsPageContent() {
             )}
           </div>
 
-          {/* Search & Filter Bar */}
-          <div className="mt-8 flex flex-col md:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search by job title, skill (e.g. Next.js, Python), or company..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-11 w-full rounded-xl border border-border bg-white pl-10 pr-4 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={selectedWorkplace}
-                onChange={(e) => setSelectedWorkplace(e.target.value)}
-                className="h-11 rounded-xl border border-border bg-white px-3 text-xs font-medium shadow-xs"
-              >
-                <option value="All">All Locations</option>
-                <option value="Remote">Remote Only</option>
-                <option value="Hybrid">Hybrid</option>
-                <option value="On-site">On-site</option>
-              </select>
-
-              <select
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value)}
-                className="h-11 rounded-xl border border-border bg-white px-3 text-xs font-medium shadow-xs"
-              >
-                <option value="All">All Job Types</option>
-                <option value="Full-time">Full-time</option>
-                <option value="Contract">Contract</option>
-                <option value="Internship">Internship</option>
-              </select>
-
-              <Button
-                variant={onlySaved ? "default" : "outline"}
-                size="sm"
-                onClick={() => setOnlySaved(!onlySaved)}
-                className="h-11 gap-1.5 rounded-xl px-3.5 text-xs font-medium"
-              >
-                <Bookmark className="h-3.5 w-3.5" />
-                Saved ({savedJobIds.length})
-              </Button>
-            </div>
-          </div>
-
-          {/* Category Chips */}
-          <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${selectedCategory === cat
-                  ? "bg-primary text-white shadow-xs"
-                  : "bg-white border border-border text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
-                  }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
         </div>
       </section>
 
       {/* Main Content */}
       <main className="flex-1 py-8">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-start gap-6 lg:flex-row lg:gap-8">
+
+            {/* LEFT: FILTERS (fixed/sticky on desktop) */}
+            <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-72 xl:w-80">
+              <button
+                type="button"
+                onClick={() => setIsFiltersOpen(!isFiltersOpen)}
+                aria-expanded={isFiltersOpen}
+                className="flex w-full items-center justify-between rounded-xl border border-border bg-white px-4 py-3 text-sm font-semibold shadow-xs lg:hidden"
+              >
+                <span className="flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-primary" />
+                  Filters
+                  {activeFilterCount > 0 && (
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-bold text-white">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 transition-transform ${
+                    isFiltersOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              <div className={`${isFiltersOpen ? "block" : "hidden"} lg:block`}>
+                <div className="mt-3 space-y-6 rounded-2xl border border-border bg-white p-5 shadow-xs lg:mt-0 lg:max-h-[calc(100vh-7.5rem)] lg:overflow-y-auto">
+                  <div className="flex items-center justify-between">
+                    <h2 className="flex items-center gap-2 text-sm font-bold">
+                      <SlidersHorizontal className="h-4 w-4 text-primary" />
+                      Filters
+                    </h2>
+                    {activeFilterCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="text-xs font-semibold text-primary hover:underline"
+                      >
+                        Clear all ({activeFilterCount})
+                      </button>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="job-search"
+                      className="text-xs font-bold tracking-wide text-foreground uppercase"
+                    >
+                      Search
+                    </label>
+                    <div className="relative mt-2.5">
+                      <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <input
+                        id="job-search"
+                        type="text"
+                        placeholder="Title, skill, or company..."
+                        value={searchQuery}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        className="h-10 w-full rounded-xl border border-border bg-white pr-3 pl-9 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-hidden"
+                      />
+                    </div>
+                  </div>
+
+                  <FilterGroup
+                    title="Category"
+                    options={categoryOptions}
+                    value={selectedCategory}
+                    onChange={handleCategoryChange}
+                  />
+                  <FilterGroup
+                    title="Workplace"
+                    options={workplaceOptions}
+                    value={selectedWorkplace}
+                    onChange={handleWorkplaceChange}
+                  />
+                  <FilterGroup
+                    title="Job Type"
+                    options={jobTypeOptions}
+                    value={selectedType}
+                    onChange={handleTypeChange}
+                  />
+
+                  <div>
+                    <span className="text-xs font-bold tracking-wide text-foreground uppercase">
+                      Saved
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSavedOnlyChange(!onlySaved)}
+                      aria-pressed={onlySaved}
+                      className={`mt-2.5 flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                        onlySaved
+                          ? "border-primary bg-primary text-white shadow-xs"
+                          : "border-border bg-white text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <Bookmark
+                          className={`h-4 w-4 ${onlySaved ? "fill-white" : ""}`}
+                        />
+                        Saved jobs only
+                      </span>
+                      <span className="text-xs font-semibold">
+                        ({savedJobIds.length})
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            {/* RIGHT: LISTINGS */}
+            <div className="w-full min-w-0 flex-1 space-y-10">
 
           {/* TOP 3 RECOMMENDED SECTION (IF RESUME AVAILABLE) */}
           {!searchQuery && selectedCategory === "All" && !onlySaved && (
-            <section className="rounded-2xl border-2 border-primary/20 bg-gradient-to-b from-white to-transparent dark:from-primary/10 p-6 sm:p-8">
+            <section className="rounded-2xl border-2 border-primary/20 bg-gradient-to-b from-white to-transparent dark:from-primary/10 p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold text-primary dark:text-brand-accent mb-1">
@@ -430,7 +847,7 @@ function JobsPageContent() {
                 </Link>
               </div>
 
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {top3Recommended.map((job) => (
                   <div
                     key={job.id}
@@ -496,335 +913,127 @@ function JobsPageContent() {
             </section>
           )}
 
-          {/* ALL 20 JOBS LIST */}
-          <section className="space-y-4 px-24">
-            <div className="flex items-center justify-between">
+          {/* ALL JOBS LIST */}
+          <section ref={listingsRef} className="scroll-mt-24 space-y-4">
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold tracking-tight">
-                  All Open Roles ({filteredJobs.length})
+                  All Open Roles ({onlySaved ? displayedJobs.length : totalJobs})
                 </h2>
                 <p className="text-xs text-muted-foreground">
                   Showing verified positions with direct apply integrations.
                 </p>
               </div>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="shrink-0 text-xs font-medium text-muted-foreground">
                 Updated today
               </span>
             </div>
 
-            {filteredJobs.length === 0 ? (
+            {activeFilterCount > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => handleSearchChange("")}
+                    className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
+                  >
+                    &ldquo;{searchQuery}&rdquo;
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                {selectedCategory !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() => handleCategoryChange("All")}
+                    className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
+                  >
+                    {selectedCategory}
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                {selectedWorkplace !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() => handleWorkplaceChange("All")}
+                    className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
+                  >
+                    {selectedWorkplace}
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                {selectedType !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() => handleTypeChange("All")}
+                    className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
+                  >
+                    {selectedType}
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                {onlySaved && (
+                  <button
+                    type="button"
+                    onClick={() => handleSavedOnlyChange(false)}
+                    className="flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white"
+                  >
+                    Saved only
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-primary hover:underline"
+                >
+                  Clear all
+                </button>
+              </div>
+            )}
+
+            <JobsPagination
+              currentPage={effectivePage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              rangeLabel={rangeLabel}
+            />
+
+            {displayedJobs.length === 0 ? (
               <div className="rounded-2xl border border-border bg-white p-12 text-center">
                 <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
                 <h3 className="mt-3 text-lg font-bold">No jobs match your search</h3>
-                <p className="text-sm text-muted-foreground mt-1">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Try adjusting your filters, clearing the search query, or checking another category.
                 </p>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setSearchQuery("")
-                    setSelectedCategory("All")
-                    setSelectedWorkplace("All")
-                    setSelectedType("All")
-                    setOnlySaved(false)
-                  }}
-                  className="mt-4"
-                >
+                <Button variant="outline" onClick={resetFilters} className="mt-4">
                   Reset Filters
                 </Button>
               </div>
             ) : (
-              <div className="space-x-4 flex ">
-<div className="space-y-4">
-
-{filteredJobs.map((job) => {
-                  const isSaved = savedJobIds.includes(job.id)
-                  const isApplied = appliedJobIds.includes(job.id)
-
-                  return (
-                    <div
-                      key={job.id}
-                      onClick={() => setActiveJob(job)}
-                      className="cursor-pointer rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
-                    >
-                      {/* Left: Logo & Job Details */}
-                      <div className="flex items-start gap-4">
-                        <CompanyLogo
-                          company={job.company}
-                          companyLogo={job.companyLogo}
-                          companyColor={job.companyColor}
-                          className="h-10 w-10 shrink-0 rounded-lg text-lg  transition-transform"
-                        />
-
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base sm:text-lg font-bold group-hover:text-primary transition-colors">
-                              {job.title}
-                            </h3>
-                            {job.featured && (
-                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
-                                Featured
-                              </span>
-                            )}
-                            {job.matchScore && (
-                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                {job.matchScore}% Match
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">{job.company}</span>
-                            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.location}</span>
-                            <span className="flex items-center gap-1"><DollarSign className="h-3.5 w-3.5" /> {job.salary}</span>
-                            <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {job.postedDate}</span>
-                          </div>
-
-                          {/* Tags */}
-                          <div className="pt-2 flex flex-wrap gap-1.5">
-                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                              {job.workplaceType}
-                            </span>
-                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                              {job.jobType}
-                            </span>
-                            {job.tags.slice(0, 4).map((tag, idx) => (
-                              <span key={idx} className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right: Actions */}
-                      <div className="flex items-center gap-2 self-end md:self-center shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => handleToggleSave(job.id, e)}
-                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-white dark:bg-primary/20" : "text-muted-foreground"}`}
-                        >
-                          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
-                        </Button>
-
-                        <Button
-                          size="sm"
-                          variant={isApplied ? "outline" : "default"}
-                          onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-primary/85 text-white hover:bg-primary-hover"
-                            }`}
-                        >
-                          {isApplied ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
-                              Applied
-                            </>
-                          ) : (
-                            <>
-                              Quick Apply
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  )
-                })}
-
-</div>
-                <div className="space-y-4">
-                {filteredJobs.map((job) => {
-                  const isSaved = savedJobIds.includes(job.id)
-                  const isApplied = appliedJobIds.includes(job.id)
-
-                  return (
-                    <div
-                      key={job.id}
-                      onClick={() => setActiveJob(job)}
-                      className="cursor-pointer rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
-                    >
-                      {/* Left: Logo & Job Details */}
-                      <div className="flex items-start gap-4">
-                        <CompanyLogo
-                          company={job.company}
-                          companyLogo={job.companyLogo}
-                          companyColor={job.companyColor}
-                          className="h-10 w-10 shrink-0 rounded-lg text-lg  transition-transform"
-                        />
-
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base sm:text-lg font-bold group-hover:text-primary transition-colors">
-                              {job.title}
-                            </h3>
-                            {job.featured && (
-                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
-                                Featured
-                              </span>
-                            )}
-                            {job.matchScore && (
-                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                {job.matchScore}% Match
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">{job.company}</span>
-                            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.location}</span>
-                            <span className="flex items-center gap-1"><DollarSign className="h-3.5 w-3.5" /> {job.salary}</span>
-                            <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {job.postedDate}</span>
-                          </div>
-
-                          {/* Tags */}
-                          <div className="pt-2 flex flex-wrap gap-1.5">
-                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                              {job.workplaceType}
-                            </span>
-                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                              {job.jobType}
-                            </span>
-                            {job.tags.slice(0, 4).map((tag, idx) => (
-                              <span key={idx} className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right: Actions */}
-                      <div className="flex items-center gap-2 self-end md:self-center shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => handleToggleSave(job.id, e)}
-                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-white dark:bg-primary/20" : "text-muted-foreground"}`}
-                        >
-                          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
-                        </Button>
-
-                        <Button
-                          size="sm"
-                          variant={isApplied ? "outline" : "default"}
-                          onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-black text-white hover:bg-primary-hover"
-                            }`}
-                        >
-                          {isApplied ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
-                              Applied
-                            </>
-                          ) : (
-                            <>
-                              Quick Apply
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  )
-                })}
-                {filteredJobs.map((job) => {
-                  const isSaved = savedJobIds.includes(job.id)
-                  const isApplied = appliedJobIds.includes(job.id)
-
-                  return (
-                    <div
-                      key={job.id}
-                      onClick={() => setActiveJob(job)}
-                      className="cursor-pointer rounded-2xl border border-gray-200/80 bg-white p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 group"
-                    >
-                      {/* Left: Logo & Job Details */}
-                      <div className="flex items-start gap-4">
-                        <CompanyLogo
-                          company={job.company}
-                          companyLogo={job.companyLogo}
-                          companyColor={job.companyColor}
-                          className="h-14 w-14 shrink-0 rounded-2xl text-lg shadow-sm group-hover:scale-105 transition-transform"
-                        />
-
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base sm:text-lg font-bold group-hover:text-primary transition-colors">
-                              {job.title}
-                            </h3>
-                            {job.featured && (
-                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-primary dark:text-brand-accent">
-                                Featured
-                              </span>
-                            )}
-                            {job.matchScore && (
-                              <span className="rounded-full bg-white dark:bg-secondary px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                {job.matchScore}% Match
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">{job.company}</span>
-                            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {job.location}</span>
-                            <span className="flex items-center gap-1"><DollarSign className="h-3.5 w-3.5" /> {job.salary}</span>
-                            <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {job.postedDate}</span>
-                          </div>
-
-                          {/* Tags */}
-                          <div className="pt-2 flex flex-wrap gap-1.5">
-                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                              {job.workplaceType}
-                            </span>
-                            <span className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                              {job.jobType}
-                            </span>
-                            {job.tags.slice(0, 4).map((tag, idx) => (
-                              <span key={idx} className="rounded-md bg-white dark:bg-secondary px-2 py-0.5 text-[11px] font-medium text-foreground dark:text-foreground">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right: Actions */}
-                      <div className="flex items-center gap-2 self-end md:self-center shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => handleToggleSave(job.id, e)}
-                          className={`rounded-full h-9 w-9 ${isSaved ? "text-primary bg-white dark:bg-primary/20" : "text-muted-foreground"}`}
-                        >
-                          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
-                        </Button>
-
-                        <Button
-                          size="sm"
-                          variant={isApplied ? "outline" : "default"}
-                          onClick={(e) => handleOpenApplyModal(job, e)}
-                          className={`h-9 px-4 text-xs font-semibold gap-1.5 ${isApplied ? "border-emerald-500 text-emerald-600" : "bg-black text-white hover:bg-primary-hover"
-                            }`}
-                        >
-                          {isApplied ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
-                              Applied
-                            </>
-                          ) : (
-                            <>
-                              Quick Apply
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    </div>
-                  )
-                })}</div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {displayedJobs.map((job) => (
+                  <JobListingCard
+                    key={job.id}
+                    job={job}
+                    isSaved={savedJobIds.includes(job.id)}
+                    isApplied={appliedJobIds.includes(job.id)}
+                    onSelect={setActiveJob}
+                    onToggleSave={handleToggleSave}
+                    onApply={handleOpenApplyModal}
+                  />
+                ))}
               </div>
             )}
+
+            <JobsPagination
+              currentPage={effectivePage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+              rangeLabel={rangeLabel}
+            />
           </section>
+            </div>
+          </div>
 
         </div>
       </main>
