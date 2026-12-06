@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
+import { PayButton } from "@/components/pay-button"
 import { Button } from "@workspace/ui/components/button"
 import {
   Briefcase,
@@ -96,7 +97,7 @@ export default function Page() {
                   Ready to upgrade your resume and get hired?
                 </h3>
                 <p className="text-white/80 text-sm max-w-xl">
-                  Upload your resume in seconds, review your diagnostic score, and explore live tech roles tailored to you.
+                  Upload your resume in seconds, review your diagnostic score, and explore live tech roles tailored to you. Premium unlock for just ₹99.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-3 shrink-0">
@@ -118,6 +119,7 @@ export default function Page() {
                     Browse All Jobs
                   </Button>
                 </Link>
+                <PayButton className="h-12 border-white/40 bg-transparent px-8 font-bold text-white shadow-md hover:bg-white/10" />
               </div>
             </div>
           </div>

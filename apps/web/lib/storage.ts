@@ -471,6 +471,14 @@ export function getJobApplications(): JobApplication[] {
   }
 }
 
+export function removeJobApplication(jobId: string): JobApplication[] {
+  const updated = getJobApplications().filter(a => a.jobId !== jobId)
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEYS.APPLIED_JOBS, JSON.stringify(updated))
+  }
+  return updated
+}
+
 export function addJobApplication(app: JobApplication): JobApplication[] {
   const current = getJobApplications()
   const filtered = current.filter(a => a.jobId !== app.jobId)

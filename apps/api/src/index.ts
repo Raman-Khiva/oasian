@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express"
 import cors from "cors"
 import mongoose from "mongoose"
+import { createHmac, timingSafeEqual } from "node:crypto"
 import { logger } from "./lib/logger.js"
 import { pinoHttp } from "pino-http"
 import {
@@ -9,6 +10,7 @@ import {
   ResumeAnalysis,
   Job,
   Application,
+  Payment,
 } from "./schemas.js"
 import { requireUserId } from "./middleware/auth.js"
 import { analyzeResumeText } from "./lib/resume-analyzer.js"
@@ -42,9 +44,24 @@ import {
   DeleteApplicationParams,
 } from "@oasian/api-contract/generated/zod"
 
+// Load apps/api/.env when present (credentials may also come from Doppler/host env)
+try {
+  process.loadEnvFile()
+} catch {
+  /* no .env file — rely on process environment */
+}
+
 const app = express()
 app.use(cors({ origin: true, credentials: true }))
-app.use(express.json({ limit: "2mb" }))
+app.use(
+  express.json({
+    limit: "2mb",
+    // Keep the raw body for webhook signature verification (Razorpay)
+    verify: (req, _res, buf) => {
+      ;(req as { rawBody?: Buffer }).rawBody = buf
+    },
+  }),
+)
 app.use(pinoHttp({ logger }))
 
 function iso(d: Date | string | undefined | null) {
@@ -60,6 +77,7 @@ function mapUser(doc: any) {
     email: doc.email,
     name: doc.name ?? null,
     imageUrl: doc.imageUrl ?? null,
+    isPremium: Boolean(doc.isPremium),
     createdAt: iso(doc.createdAt),
     updatedAt: iso(doc.updatedAt),
   }
@@ -208,7 +226,7 @@ app.get("/v1/me", requireUserId, async (req: Request, res: Response) => {
       return res.status(404).json({ error: "not_found", message: "User not found" })
     }
     const data = GetMeResponse.parse(mapUser(doc))
-    return res.status(200).json(data)
+    return res.status(200).json({ ...data, isPremium: Boolean(doc.isPremium) })
   } catch (err: any) {
     if (err?.name === "ZodError") {
       return res.status(400).json({ error: "validation_error", message: err.message })
@@ -656,6 +674,126 @@ app.delete("/v1/applications/:applicationId", requireUserId, async (req: Request
     if (err?.name === "ZodError") {
       return res.status(400).json({ error: "validation_error", message: err.message })
     }
+    return res.status(500).json({ error: "internal_error", message: err?.message || "Internal error" })
+  }
+})
+
+// payments routes (Razorpay — ₹99 premium)
+// Credentials come from the environment (apps/api/.env or Doppler/host):
+// RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+const PLAN_AMOUNT_PAISE = 9900 // ₹99
+const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID
+const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET
+const RAZORPAY_WEBHOOK_SECRET = process.env.RAZORPAY_WEBHOOK_SECRET
+
+function razorpaySignatureValid(payload: string, signature: string, secret: string) {
+  const expected = Buffer.from(createHmac("sha256", secret).update(payload).digest("hex"))
+  const actual = Buffer.from(signature)
+  return actual.length === expected.length && timingSafeEqual(actual, expected)
+}
+
+app.post("/v1/payments/create-order", requireUserId, async (req: Request, res: Response) => {
+  try {
+    if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
+      return res.status(500).json({ error: "payment_not_configured", message: "Razorpay keys are not configured" })
+    }
+    const resp = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${RAZORPAY_KEY_ID}:${RAZORPAY_KEY_SECRET}`).toString("base64")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: PLAN_AMOUNT_PAISE,
+        currency: "INR",
+        receipt: `oasian_${req.userId}`.slice(0, 40),
+        notes: { userId: req.userId },
+      }),
+    })
+    const data: any = await resp.json().catch(() => ({}))
+    if (!resp.ok || !data.id) {
+      return res.status(502).json({ error: "payment_failed", message: data?.error?.description || "Could not create payment order" })
+    }
+    // Persist the order so verify can check it belongs to this user/amount.
+    // Placeholder paymentId keeps the unique index happy until paid.
+    await Payment.create({
+      userId: req.userId,
+      razorpayOrderId: data.id,
+      razorpayPaymentId: `pending_${data.id}`,
+      amount: PLAN_AMOUNT_PAISE,
+      currency: "INR",
+      status: "created",
+    })
+    return res.status(200).json({ orderId: data.id, amount: PLAN_AMOUNT_PAISE, currency: "INR", keyId: RAZORPAY_KEY_ID })
+  } catch (err: any) {
+    return res.status(500).json({ error: "internal_error", message: err?.message || "Internal error" })
+  }
+})
+
+app.post("/v1/payments/verify", requireUserId, async (req: Request, res: Response) => {
+  try {
+    if (!RAZORPAY_KEY_SECRET) {
+      return res.status(500).json({ error: "payment_not_configured", message: "Razorpay keys are not configured" })
+    }
+    const orderId = String(req.body?.razorpay_order_id || "")
+    const paymentId = String(req.body?.razorpay_payment_id || "")
+    const signature = String(req.body?.razorpay_signature || "")
+    if (!orderId || !paymentId || !signature) {
+      return res.status(400).json({ error: "validation_error", message: "razorpay_order_id, razorpay_payment_id and razorpay_signature are required" })
+    }
+    if (!razorpaySignatureValid(`${orderId}|${paymentId}`, signature, RAZORPAY_KEY_SECRET)) {
+      return res.status(400).json({ error: "payment_verification_failed", message: "Invalid payment signature" })
+    }
+    // Idempotent: a retry (or the webhook landing first) still succeeds
+    const existing = await Payment.findOne({ razorpayPaymentId: paymentId })
+    if (existing && String(existing.userId) !== req.userId) {
+      return res.status(400).json({ error: "payment_verification_failed", message: "Payment does not belong to this account" })
+    }
+    const record =
+      existing ?? (await Payment.findOne({ razorpayOrderId: orderId, userId: req.userId }))
+    if (!record) {
+      return res.status(400).json({ error: "payment_verification_failed", message: "Order does not belong to this account" })
+    }
+    record.razorpayPaymentId = paymentId
+    record.status = "paid"
+    await record.save()
+    await User.updateOne({ _id: req.userId }, { isPremium: true })
+    return res.status(200).json({ ok: true, isPremium: true, paymentId })
+  } catch (err: any) {
+    return res.status(500).json({ error: "internal_error", message: err?.message || "Internal error" })
+  }
+})
+
+// Razorpay webhook: safety net if the browser never calls /verify after paying.
+// Configure the URL + secret in Razorpay Dashboard → Settings → Webhooks.
+app.post("/v1/webhooks/razorpay", async (req: Request, res: Response) => {
+  try {
+    if (!RAZORPAY_WEBHOOK_SECRET) {
+      return res.status(500).json({ error: "payment_not_configured", message: "Razorpay webhook secret is not configured" })
+    }
+    const signature = String(req.headers["x-razorpay-signature"] || "")
+    const rawBody = (req as { rawBody?: Buffer }).rawBody
+    if (!rawBody || !signature || !razorpaySignatureValid(rawBody.toString("utf8"), signature, RAZORPAY_WEBHOOK_SECRET)) {
+      return res.status(400).json({ error: "invalid_signature", message: "Invalid webhook signature" })
+    }
+    const event = String(req.body?.event || "")
+    const payment = req.body?.payload?.payment?.entity
+    if ((event === "payment.captured" || event === "payment.failed") && payment?.order_id) {
+      const record = await Payment.findOne({ razorpayOrderId: payment.order_id })
+      if (record) {
+        if (event === "payment.captured") {
+          record.razorpayPaymentId = payment.id
+          record.status = "paid"
+          await record.save()
+          await User.updateOne({ _id: record.userId }, { isPremium: true })
+        } else if (record.status !== "paid") {
+          record.status = "failed"
+          await record.save()
+        }
+      }
+    }
+    return res.status(200).json({ ok: true })
+  } catch (err: any) {
     return res.status(500).json({ error: "internal_error", message: err?.message || "Internal error" })
   }
 })

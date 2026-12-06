@@ -154,7 +154,13 @@ CLERK_WEBHOOK_SECRET="whsec_xxxxxxxx"
 
 GROQ_API_KEY="gsk_xxxxxxxx"
 GROQ_RESUME_MODEL="openai/gpt-oss-120b"
+
+RAZORPAY_KEY_ID="rzp_test_xxxxxxxx"
+RAZORPAY_KEY_SECRET="xxxxxxxx" # server only — powers the ₹99 premium checkout
+RAZORPAY_WEBHOOK_SECRET="xxxxxxxx" # for POST /v1/webhooks/razorpay (Dashboard → Settings → Webhooks)
 ```
+
+The API loads `apps/api/.env` at startup if present (or take these from Doppler/host env).
 
 ### 4. Database Initialization & Seeding
 Generate Prisma Client models and push the database schema to your Neon PostgreSQL instance:

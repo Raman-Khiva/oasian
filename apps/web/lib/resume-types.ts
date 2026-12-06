@@ -120,6 +120,8 @@ export interface Job {
   matchScore?: number
   matchReasons?: string[]
   postedDate: string
+  /** DB entry time (ISO) — jobs younger than 24h are Premium-only to apply */
+  createdAt?: string
   featured?: boolean
   description: string
   responsibilities: string[]

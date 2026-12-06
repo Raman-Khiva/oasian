@@ -7,6 +7,7 @@ import "@/features/profile/profile.api"
 import "@/features/analyses/analyses.api"
 import "@/features/jobs/jobs.api"
 import "@/features/applications/applications.api"
+import "@/features/payments/payments.api"
 
 export const store = configureStore({
   reducer: {

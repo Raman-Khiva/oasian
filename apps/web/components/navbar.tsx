@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
-import { Briefcase, User, Menu, X, FileText } from "lucide-react"
+import { Briefcase, User, Menu, X, FileText, ClipboardList, Bookmark } from "lucide-react"
 import { SignInButton, SignUpButton, UserButton, Show } from "@clerk/nextjs"
 
 export function Navbar() {
@@ -21,6 +21,16 @@ export function Navbar() {
       name: "Find Jobs",
       href: "/jobs",
       icon: Briefcase,
+    },
+    {
+      name: "Applications",
+      href: "/applications",
+      icon: ClipboardList,
+    },
+    {
+      name: "Saved Jobs",
+      href: "/saved-jobs",
+      icon: Bookmark,
     },
     {
       name: "Profile",
@@ -42,7 +52,7 @@ export function Navbar() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 text-sm font-medium md:flex ml-4">
+          <nav className="hidden items-center gap-1 text-sm font-medium lg:flex ml-4">
             {navLinks.map((link) => {
               const isActive = pathname === link.href
               const Icon = link.icon
@@ -66,7 +76,7 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <Link href="/resume">
             <Button className="gap-2 bg-white text-black shadow-md shadow-primary/20 hover:opacity-95">
               <FileText className="h-4 w-4" />
@@ -109,7 +119,7 @@ export function Navbar() {
           </Show>
         </div>
 
-        <div className="flex md:hidden items-center gap-2">
+        <div className="flex lg:hidden items-center gap-2">
           <Show when="signed-in">
             <UserButton userProfileMode="modal" />
           </Show>
@@ -134,7 +144,7 @@ export function Navbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="border-b border-border bg-background px-4 py-4 md:hidden animate-in slide-in-from-top-2 duration-200">
+        <div className="border-b border-border bg-background px-4 py-4 lg:hidden animate-in slide-in-from-top-2 duration-200">
           <nav className="flex flex-col gap-2">
             {navLinks.map((link) => {
               const isActive = pathname === link.href

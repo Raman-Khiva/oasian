@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useRef, Suspense } from "react"
+import { useState, useEffect, useMemo, useRef, Suspense, type ReactNode } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Navbar } from "@/components/navbar"
@@ -22,6 +22,8 @@ import {
   useDeleteApplicationMutation,
 } from "@/features/applications/applications.api"
 import { mapApiJob } from "@/lib/api-mappers"
+import { useGetMeQuery } from "@/features/auth/auth.api"
+import { PayButton } from "@/components/pay-button"
 import {
   Search,
   Briefcase,
@@ -37,6 +39,7 @@ import {
   ExternalLink,
   Building2,
   UserCheck,
+  Lock,
   Check,
   X,
   Share2
@@ -247,10 +250,87 @@ function JobsPagination({
   )
 }
 
+const NEW_JOB_LOCK_MS = 24 * 60 * 60 * 1000 // jobs are Premium-only to apply for their first 24h in DB
+
+function isNewJob(job: Job) {
+  if (!job.createdAt) return false
+  const enteredAt = new Date(job.createdAt).getTime()
+  return Number.isFinite(enteredAt) && Date.now() - enteredAt < NEW_JOB_LOCK_MS
+}
+
+/** Renders an ATS job description (often HTML / hard-wrapped text) as readable paragraphs, headings and bullets */
+function JobDescription({ description }: { description: string }) {
+  const clean = description
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\r\n?/g, "\n")
+  const blocks = clean.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean)
+  if (blocks.length === 0) return null
+
+  const isHeadingLine = (line: string) =>
+    line.length <= 70 &&
+    (/[A-Za-z][A-Za-z /&()+-]*:$/.test(line) ||
+      (line.length <= 50 && line === line.toUpperCase() && /[A-Z]/.test(line)))
+
+  return (
+    <div className="space-y-4">
+      {blocks.map((block, bi) => {
+        const elements: ReactNode[] = []
+        let paragraph: string[] = []
+        const flushParagraph = () => {
+          if (paragraph.length > 0) {
+            elements.push(<p key={elements.length}>{paragraph.join(" ")}</p>)
+            paragraph = []
+          }
+        }
+        block
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .forEach((line) => {
+            const bullet = line.match(/^[•\-–*●]\s+(.*)$/)
+            if (isHeadingLine(line)) {
+              flushParagraph()
+              elements.push(
+                <h4 key={elements.length} className="pt-2 text-base font-bold text-foreground">
+                  {line.replace(/:$/, "")}
+                </h4>,
+              )
+            } else if (bullet) {
+              flushParagraph()
+              elements.push(
+                <p key={elements.length} className="flex gap-2.5">
+                  <span className="mt-0.5 shrink-0">•</span>
+                  <span>{bullet[1]}</span>
+                </p>,
+              )
+            } else {
+              paragraph.push(line)
+            }
+          })
+        flushParagraph()
+        return (
+          <div key={bi} className="space-y-2">
+            {elements}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function JobListingCard({
   job,
   isSaved,
   isApplied,
+  isLocked,
   onSelect,
   onToggleSave,
   onApply,
@@ -258,6 +338,8 @@ function JobListingCard({
   job: Job
   isSaved: boolean
   isApplied: boolean
+  /** New job (<24h in DB) and user is not Premium */
+  isLocked: boolean
   onSelect: (job: Job) => void
   onToggleSave: (jobId: string, e?: React.MouseEvent) => void
   onApply: (job: Job, e?: React.MouseEvent) => void
@@ -345,18 +427,30 @@ function JobListingCard({
           </span>
           <Button
             size="sm"
-            variant={isApplied ? "outline" : "default"}
+            variant={isApplied || isLocked ? "outline" : "default"}
             onClick={(e) => onApply(job, e)}
+            title={
+              isLocked && !isApplied
+                ? "Premium early access — this job unlocks for everyone after 24 hours"
+                : undefined
+            }
             className={`h-9 gap-1.5 px-4 text-xs font-semibold ${
               isApplied
                 ? "border-emerald-500 text-emerald-600"
-                : "bg-primary text-white hover:bg-primary-hover"
+                : isLocked
+                  ? "border-primary text-primary hover:bg-white"
+                  : "bg-primary text-white hover:bg-primary-hover"
             }`}
           >
             {isApplied ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-600" />
                 Applied
+              </>
+            ) : isLocked ? (
+              <>
+                <Lock className="h-3.5 w-3.5" />
+                Apply
               </>
             ) : (
               <>
@@ -401,6 +495,7 @@ function JobsPageContent() {
   // Selected job for detail modal/drawer
   const [activeJob, setActiveJob] = useState<Job | null>(null)
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false)
+  const [isPremiumModalOpen, setIsPremiumModalOpen] = useState(false)
   const [selectedResumeVersion, setSelectedResumeVersion] = useState<string>("")
   const [applySuccessToast, setApplySuccessToast] = useState<string | null>(null)
 
@@ -427,6 +522,9 @@ function JobsPageContent() {
   })
   const [createApplication] = useCreateApplicationMutation()
   const [deleteApplication] = useDeleteApplicationMutation()
+  const { data: meData } = useGetMeQuery(undefined, { skip: !userId })
+  const isPremium = Boolean(meData?.isPremium)
+  const isLockedForUser = (job: Job) => isNewJob(job) && !isPremium
 
   useEffect(() => {
     if (jobsData?.items) {
@@ -557,6 +655,12 @@ function JobsPageContent() {
 
   const handleOpenApplyModal = (job: Job, e?: React.MouseEvent) => {
     e?.stopPropagation()
+    // New jobs (<24h in DB) are Premium-only to apply — prompt instead
+    if (isLockedForUser(job) && !appliedJobIds.includes(job.id)) {
+      setActiveJob(job)
+      setIsPremiumModalOpen(true)
+      return
+    }
     setActiveJob(job)
     if (job.applyUrl) {
       window.open(job.applyUrl, "_blank", "noopener,noreferrer")
@@ -902,9 +1006,27 @@ function JobsPageContent() {
                       <Button
                         size="sm"
                         onClick={(e) => handleOpenApplyModal(job, e)}
-                        className="h-8 gap-1 bg-primary text-white text-xs hover:bg-primary-hover"
+                        title={
+                          isLockedForUser(job) && !appliedJobIds.includes(job.id)
+                            ? "Premium early access — unlocks for everyone after 24 hours"
+                            : undefined
+                        }
+                        className={
+                          isLockedForUser(job) && !appliedJobIds.includes(job.id)
+                            ? "h-8 gap-1 border border-primary bg-white text-xs text-primary hover:bg-white"
+                            : "h-8 gap-1 bg-primary text-white text-xs hover:bg-primary-hover"
+                        }
                       >
-                        {appliedJobIds.includes(job.id) ? "Applied" : "Quick Apply"}
+                        {appliedJobIds.includes(job.id) ? (
+                          "Applied"
+                        ) : isLockedForUser(job) ? (
+                          <>
+                            <Lock className="h-3 w-3" />
+                            Apply
+                          </>
+                        ) : (
+                          "Quick Apply"
+                        )}
                       </Button>
                     </div>
                   </div>
@@ -1017,6 +1139,7 @@ function JobsPageContent() {
                     job={job}
                     isSaved={savedJobIds.includes(job.id)}
                     isApplied={appliedJobIds.includes(job.id)}
+                    isLocked={isLockedForUser(job)}
                     onSelect={setActiveJob}
                     onToggleSave={handleToggleSave}
                     onApply={handleOpenApplyModal}
@@ -1040,21 +1163,21 @@ function JobsPageContent() {
 
       {/* JOB DETAILS DRAWER / MODAL */}
       {activeJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/50 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className="flex h-full w-full max-w-2xl flex-col bg-background p-6 shadow-2xl sm:rounded-3xl overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="flex h-full w-full max-w-2xl flex-col border-l border-border bg-background animate-in slide-in-from-right duration-300">
 
             {/* Drawer Header */}
-            <div className="flex items-start justify-between border-b pb-4">
+            <div className="flex shrink-0 items-start justify-between border-b px-6 pt-6 pb-4">
               <div className="flex items-center gap-3">
                 <CompanyLogo
                   company={activeJob.company}
                   companyLogo={activeJob.companyLogo}
                   companyColor={activeJob.companyColor}
-                  className="h-14 w-14 rounded-2xl text-xl shadow-md"
+                  className="h-14 w-14 rounded-2xl text-xl"
                 />
                 <div>
-                  <h2 className="text-xl font-bold tracking-tight">{activeJob.title}</h2>
-                  <p className="text-xs text-muted-foreground">{activeJob.company} • {activeJob.department}</p>
+                  <h2 className="text-2xl font-bold tracking-tight">{activeJob.title}</h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">{activeJob.company} • {activeJob.department}</p>
                 </div>
               </div>
 
@@ -1063,40 +1186,45 @@ function JobsPageContent() {
                   variant="ghost"
                   size="icon"
                   onClick={() => handleToggleSave(activeJob.id)}
-                  className="rounded-full h-8 w-8"
+                  aria-label="Save job"
+                  className="rounded-full h-9 w-9"
                 >
-                  <Bookmark className={`h-4 w-4 ${savedJobIds.includes(activeJob.id) ? "fill-primary text-primary" : ""}`} />
+                  <Bookmark className={`h-5 w-5 ${savedJobIds.includes(activeJob.id) ? "fill-primary text-primary" : ""}`} />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setActiveJob(null)}
-                  className="rounded-full h-8 w-8"
+                  aria-label="Close job details"
+                  className="rounded-full h-9 w-9"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </Button>
               </div>
             </div>
 
+            {/* Scrollable body (header/footer stay fixed) */}
+            <div className="flex-1 overflow-y-auto px-6 py-6">
+
             {/* Quick Metrics Bar */}
-            <div className="mt-4 grid grid-cols-3 gap-3 rounded-xl bg-muted/30 p-3 text-xs">
+            <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/30 p-4">
               <div>
-                <span className="text-muted-foreground block text-[10px] uppercase font-bold">Salary</span>
-                <span className="font-bold text-foreground">{activeJob.salary}</span>
+                <span className="text-muted-foreground block text-xs uppercase font-bold">Salary</span>
+                <span className="text-sm font-bold text-foreground">{activeJob.salary}</span>
               </div>
               <div>
-                <span className="text-muted-foreground block text-[10px] uppercase font-bold">Location</span>
-                <span className="font-bold text-foreground">{activeJob.location} ({activeJob.workplaceType})</span>
+                <span className="text-muted-foreground block text-xs uppercase font-bold">Location</span>
+                <span className="text-sm font-bold text-foreground">{activeJob.location} ({activeJob.workplaceType})</span>
               </div>
               <div>
-                <span className="text-muted-foreground block text-[10px] uppercase font-bold">Experience</span>
-                <span className="font-bold text-foreground">{activeJob.experience}</span>
+                <span className="text-muted-foreground block text-xs uppercase font-bold">Experience</span>
+                <span className="text-sm font-bold text-foreground">{activeJob.experience}</span>
               </div>
             </div>
 
             {/* Match Insights */}
             {activeJob.matchReasons && activeJob.matchReasons.length > 0 && (
-              <div className="mt-4 rounded-xl border border-border bg-white/70 dark:border-primary/30 dark:bg-primary/10 p-4 text-xs">
+              <div className="mt-4 rounded-xl border border-border bg-white/70 dark:border-primary/30 dark:bg-primary/10 p-4 text-sm leading-relaxed">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-primary dark:text-brand-accent">
                     Why this matches your resume ({activeJob.matchScore}% Match):
@@ -1105,7 +1233,7 @@ function JobsPageContent() {
                 <ul className="space-y-1.5 text-foreground dark:text-accent-muted">
                   {activeJob.matchReasons.map((reason, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                      <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                       <span>{reason}</span>
                     </li>
                   ))}
@@ -1113,52 +1241,103 @@ function JobsPageContent() {
               </div>
             )}
 
-            {/* Role Overview */}
-            <div className="mt-6 space-y-6 text-xs text-muted-foreground leading-relaxed">
-              <div>
-                <h3 className="font-bold text-sm text-foreground mb-1.5">About the Role</h3>
-                <p>{activeJob.description}</p>
-              </div>
+            {/* Role details */}
+            <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-foreground/85">
+              <section>
+                <h3 className="mb-3 text-lg font-bold text-foreground">About the Role</h3>
+                <JobDescription description={activeJob.description} />
+              </section>
 
-              <div>
-                <h3 className="font-bold text-sm text-foreground mb-1.5">Key Responsibilities</h3>
-                <ul className="list-disc ml-4 space-y-1">
-                  {activeJob.responsibilities.map((resp, i) => (
-                    <li key={i}>{resp}</li>
-                  ))}
-                </ul>
-              </div>
+              {activeJob.responsibilities.length > 0 && (
+                <section>
+                  <h3 className="mb-3 text-lg font-bold text-foreground">Key Responsibilities</h3>
+                  <ul className="list-disc space-y-2 pl-5 marker:text-primary">
+                    {activeJob.responsibilities.map((resp, i) => (
+                      <li key={i}>{resp}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-              <div>
-                <h3 className="font-bold text-sm text-foreground mb-1.5">Requirements & Qualifications</h3>
-                <ul className="list-disc ml-4 space-y-1">
-                  {activeJob.requirements.map((req, i) => (
-                    <li key={i}>{req}</li>
-                  ))}
-                </ul>
-              </div>
+              {activeJob.requirements.length > 0 && (
+                <section>
+                  <h3 className="mb-3 text-lg font-bold text-foreground">Requirements & Qualifications</h3>
+                  <ul className="list-disc space-y-2 pl-5 marker:text-primary">
+                    {activeJob.requirements.map((req, i) => (
+                      <li key={i}>{req}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-              <div>
-                <h3 className="font-bold text-sm text-foreground mb-1.5">Benefits & Perks</h3>
-                <ul className="list-disc ml-4 space-y-1">
-                  {activeJob.benefits.map((ben, i) => (
-                    <li key={i}>{ben}</li>
+              {activeJob.benefits.length > 0 && (
+                <section>
+                  <h3 className="mb-3 text-lg font-bold text-foreground">Benefits & Perks</h3>
+                  <ul className="list-disc space-y-2 pl-5 marker:text-primary">
+                    {activeJob.benefits.map((ben, i) => (
+                      <li key={i}>{ben}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <section>
+                <h3 className="mb-3 text-lg font-bold text-foreground">About {activeJob.company}</h3>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-muted/30 p-4">
+                  {(
+                    [
+                      ["Team / Department", activeJob.department],
+                      ["Location", `${activeJob.location} (${activeJob.workplaceType})`],
+                      ["Job Type", activeJob.jobType],
+                      ["Experience", activeJob.experience],
+                      ["Salary", activeJob.salary],
+                      ["Posted", activeJob.postedDate],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label}>
+                      <span className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</span>
+                      <span className="text-sm font-semibold text-foreground">{value}</span>
+                    </div>
                   ))}
-                </ul>
-              </div>
+                </div>
+              </section>
+            </div>
             </div>
 
-            {/* Bottom Actions */}
-            <div className="mt-8 pt-4 border-t flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
+            {/* Footer — always visible at the bottom of the drawer */}
+            <div className="flex shrink-0 items-center justify-between gap-4 border-t bg-background px-6 py-4">
+              <span className="text-sm text-muted-foreground">
                 {activeJob.applicantCount} applicants • Posted {activeJob.postedDate}
               </span>
               <Button
                 onClick={() => handleOpenApplyModal(activeJob)}
-                className="gap-1.5 bg-primary text-white hover:bg-primary-hover"
+                title={
+                  isLockedForUser(activeJob) && !appliedJobIds.includes(activeJob.id)
+                    ? "Premium early access — unlocks for everyone after 24 hours"
+                    : undefined
+                }
+                className={
+                  isLockedForUser(activeJob) && !appliedJobIds.includes(activeJob.id)
+                    ? "h-11 gap-1.5 border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-white"
+                    : "h-11 gap-1.5 bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+                }
               >
-                {appliedJobIds.includes(activeJob.id) ? "Applied" : "Apply with Oasian Resume"}
-                <ChevronRight className="h-4 w-4" />
+                {appliedJobIds.includes(activeJob.id) ? (
+                  <>
+                    Applied
+                    <ChevronRight className="h-4 w-4" />
+                  </>
+                ) : isLockedForUser(activeJob) ? (
+                  <>
+                    <Lock className="h-4 w-4" />
+                    Apply with Premium
+                  </>
+                ) : (
+                  <>
+                    Apply with Oasian Resume
+                    <ChevronRight className="h-4 w-4" />
+                  </>
+                )}
               </Button>
             </div>
 
@@ -1234,6 +1413,48 @@ function JobsPageContent() {
               </Button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* PREMIUM PROMPT — new jobs (<24h in DB) are Premium-only to apply */}
+      {isPremiumModalOpen && activeJob && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsPremiumModalOpen(false)
+          }}
+        >
+          <div className="w-full max-w-md rounded-3xl border bg-background p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between border-b pb-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
+                  <Lock className="h-5 w-5" />
+                </span>
+                <div>
+                  <span className="text-xs font-bold text-primary uppercase tracking-wider">Premium Early Access</span>
+                  <h3 className="text-lg font-bold tracking-tight mt-0.5">This job is new</h3>
+                </div>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setIsPremiumModalOpen(false)} className="rounded-full h-8 w-8">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              <strong className="text-foreground">{activeJob.title}</strong> at {activeJob.company}{" "}
+              was listed less than 24 hours ago, so applying is locked for free users.
+              {activeJob.createdAt &&
+                ` It unlocks for everyone on ${new Date(new Date(activeJob.createdAt).getTime() + NEW_JOB_LOCK_MS).toLocaleString()}.`}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Go Premium for just ₹99 to apply instantly and get early access to every new job.
+            </p>
+
+            <div className="flex justify-center pt-1">
+              <PayButton onSuccess={() => setIsPremiumModalOpen(false)} />
+            </div>
+            <p className="text-center text-xs text-muted-foreground">One-time ₹99 · No subscription</p>
           </div>
         </div>
       )}

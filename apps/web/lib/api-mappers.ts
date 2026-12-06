@@ -21,6 +21,7 @@ export type ApiUser = {
   email: string
   name?: string | null
   imageUrl?: string | null
+  isPremium?: boolean
 }
 
 export type ApiProfile = {
@@ -90,6 +91,7 @@ export type ApiJob = {
   source?: string | null
   applyUrl?: string | null
   postedAt: string
+  createdAt?: string
   matchScore?: number
 }
 
@@ -121,6 +123,7 @@ export type ApiApplication = {
   jobId: string
   status: string
   notes?: string | null
+  appliedAt?: string
   job?: ApiJob
 }
 
@@ -217,6 +220,7 @@ export function mapApiJob(job: ApiJob): Job {
     postedDate: job.postedAt
       ? new Date(job.postedAt).toLocaleDateString()
       : "Recently",
+    createdAt: job.createdAt || job.postedAt,
     featured: Boolean(job.featured),
     description: job.description,
     responsibilities: job.responsibilities || [],

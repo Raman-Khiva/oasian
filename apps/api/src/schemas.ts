@@ -89,6 +89,7 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, default: null },
     imageUrl: { type: String, default: null },
+    isPremium: { type: Boolean, default: false },
   },
   { timestamps: true },
 )
@@ -201,6 +202,21 @@ const applicationSchema = new Schema(
 
 applicationSchema.index({ userId: 1, jobId: 1 }, { unique: true })
 
+// ─── Payment (Razorpay ₹99 premium) ──────────────────────────────────────────
+
+const paymentSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    razorpayOrderId: { type: String, required: true },
+    // Absent until paid; sparse so multiple "created" orders don't collide
+    razorpayPaymentId: { type: String, unique: true, sparse: true },
+    amount: { type: Number, required: true },
+    currency: { type: String, default: "INR" },
+    status: { type: String, enum: ["created", "paid", "failed"], default: "created" },
+  },
+  { timestamps: true },
+)
+
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 export const User = models.User || model("User", userSchema);
@@ -209,6 +225,7 @@ export const ResumeAnalysis =
   models.ResumeAnalysis || model("ResumeAnalysis", resumeAnalysisSchema);
 export const Job = models.Job || model("Job", jobSchema)
 export const Application = models.Application || model("Application", applicationSchema)
+export const Payment = models.Payment || model("Payment", paymentSchema)
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -221,3 +238,4 @@ export type JobDoc = InferSchemaType<typeof jobSchema> & { _id: Types.ObjectId }
 export type ApplicationDoc = InferSchemaType<typeof applicationSchema> & {
   _id: Types.ObjectId
 }
+export type PaymentDoc = InferSchemaType<typeof paymentSchema> & { _id: Types.ObjectId }
