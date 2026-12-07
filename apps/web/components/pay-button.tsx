@@ -1,9 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { SignUpButton, useUser } from "@clerk/nextjs"
+import { useUser } from "@clerk/nextjs"
+import { useAuthModal } from "@/components/auth-modal"
 import { Button } from "@workspace/ui/components/button"
 import { useAppSelector } from "@/store/hooks"
+import { useGetMeQuery } from "@/features/auth/auth.api"
+import { Crown } from "lucide-react"
 import {
   useCreateOrderMutation,
   useVerifyPaymentMutation,
@@ -51,12 +54,18 @@ function loadRazorpay(): Promise<boolean> {
 export function PayButton({
   className,
   onSuccess,
+  compact = false,
 }: {
   className?: string
   onSuccess?: () => void
+  /** Short navbar-style label: "Premium" instead of "Buy Premium — ₹99" */
+  compact?: boolean
 }) {
   const userId = useAppSelector((s) => s.auth.userId)
   const { isSignedIn } = useUser()
+  const { openAuth } = useAuthModal()
+  const { data: meData } = useGetMeQuery(undefined, { skip: !userId })
+  const isPremiumUser = Boolean(meData?.isPremium)
   const [createOrder] = useCreateOrderMutation()
   const [verifyPayment] = useVerifyPaymentMutation()
   const [status, setStatus] = useState<"idle" | "paying" | "done" | "error">("idle")
@@ -70,15 +79,16 @@ export function PayButton({
   // sync, which previously sent signed-in users into the sign-up modal.
   if (!isSignedIn && !userId) {
     return (
-      <SignUpButton mode="modal">
-        {/* Plain <button> child: Clerk clones it with its modal onClick */}
-        <button
-          type="button"
-          className={`inline-flex items-center justify-center rounded-lg text-sm font-medium whitespace-nowrap transition-all ${buttonClass}`}
-        >
-          Buy Premium — ₹99
-        </button>
-      </SignUpButton>
+      <Button size="lg" onClick={() => openAuth("sign-up")} className={buttonClass}>
+        {compact ? (
+          <>
+            <Crown className="h-4 w-4" />
+            Premium
+          </>
+        ) : (
+          "Buy Premium — ₹99"
+        )}
+      </Button>
     )
   }
 
@@ -87,7 +97,7 @@ export function PayButton({
   if (!userId) {
     return (
       <Button size="lg" disabled className={buttonClass}>
-        Preparing your account…
+        {compact ? "Premium" : "Preparing your account…"}
       </Button>
     )
   }
@@ -142,17 +152,35 @@ export function PayButton({
       type="button"
       size="lg"
       onClick={handlePay}
-      disabled={status === "paying" || status === "done"}
+      disabled={status === "paying" || status === "done" || isPremiumUser}
       title={status === "error" && errorDetail ? errorDetail : undefined}
       className={buttonClass}
     >
-      {status === "paying"
-        ? "Processing…"
-        : status === "done"
-          ? "Premium Active ✓"
-          : status === "error"
-            ? "Payment failed — retry ₹99"
-            : "Buy Premium — ₹99"}
+      {status === "paying" ? (
+        "Processing…"
+      ) : isPremiumUser || status === "done" ? (
+        compact ? (
+          <>
+            <Crown className="h-4 w-4" />
+            Premium ✓
+          </>
+        ) : (
+          "Premium Active ✓"
+        )
+      ) : status === "error" ? (
+        compact ? (
+          "Retry ₹99"
+        ) : (
+          "Payment failed — retry ₹99"
+        )
+      ) : compact ? (
+        <>
+          <Crown className="h-4 w-4" />
+          Premium
+        </>
+      ) : (
+        "Buy Premium — ₹99"
+      )}
     </Button>
   )
 }

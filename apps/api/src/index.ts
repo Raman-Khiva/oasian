@@ -799,7 +799,11 @@ app.post("/v1/webhooks/razorpay", async (req: Request, res: Response) => {
 })
 
 const port = Number(process.env.PORT || 4000)
-const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URL || "mongodb+srv://ramandeep01167_db_user:g4EVM0pDvS2RcHIB@main.lqe7oyq.mongodb.net/";
+const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URL
+if (!mongoUri) {
+  console.error("MONGODB_URI (or MONGO_URL) is not set — add it to apps/api/.env or the host environment")
+  process.exit(1)
+}
 
 
 mongoose

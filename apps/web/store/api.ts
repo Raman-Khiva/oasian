@@ -9,7 +9,7 @@ import {
 type AuthRoot = { auth: { userId: string | null } }
 
 const rawBaseQuery = fetchBaseQuery({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000",
+  baseUrl: process.env.NEXT_PUBLIC_API_URL,
   prepareHeaders: (headers, { getState }) => {
     const userId = (getState() as AuthRoot).auth.userId
     if (userId) {

@@ -138,25 +138,30 @@ pnpm install
 ```
 
 ### 3. Environment Variables Setup
-Copy `.env.example` to `.env` in the root directory and update your API credentials:
+Each app reads its own env file (or variables injected by Doppler/host env):
 
 ```bash
-cp .env.example .env
+cp apps/web/.env.example apps/web/.env.local
+cp apps/api/.env.example apps/api/.env
 ```
 
+**Web (`apps/web/.env.local`):**
 ```env
-DATABASE_URL="postgresql://user:password@ep-cool-name-123456.us-east-2.aws.neon.tech/oasian?sslmode=require"
-USE_NEON_ADAPTER="true"
-
+NEXT_PUBLIC_API_URL="http://localhost:4000"
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_xxxxxxxx"
 CLERK_SECRET_KEY="sk_test_xxxxxxxx"
 CLERK_WEBHOOK_SECRET="whsec_xxxxxxxx"
-
 GROQ_API_KEY="gsk_xxxxxxxx"
 GROQ_RESUME_MODEL="openai/gpt-oss-120b"
+```
 
-RAZORPAY_KEY_ID="rzp_test_xxxxxxxx"
-RAZORPAY_KEY_SECRET="xxxxxxxx" # server only — powers the ₹99 premium checkout
+**API (`apps/api/.env`):**
+```env
+PORT=4000
+MONGODB_URI="mongodb+srv://user:password@cluster/db"
+JOB_SCRAPE_INTERVAL_MINUTES=30
+RAZORPAY_KEY_ID="rzp_test_xxxxxxxxxxxxxx"
+RAZORPAY_KEY_SECRET="xxxxxxxx"
 RAZORPAY_WEBHOOK_SECRET="xxxxxxxx" # for POST /v1/webhooks/razorpay (Dashboard → Settings → Webhooks)
 ```
 

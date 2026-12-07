@@ -2,13 +2,85 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Button } from "@workspace/ui/components/button"
-import { Briefcase, User, Menu, X, FileText, ClipboardList, Bookmark } from "lucide-react"
-import { SignInButton, SignUpButton, UserButton, Show } from "@clerk/nextjs"
+import { Briefcase, User, Menu, X, FileText, ClipboardList, Bookmark, LogOut } from "lucide-react"
+import { Show, useClerk, useUser } from "@clerk/nextjs"
+import { useAuthModal } from "@/components/auth-modal"
+import { PayButton } from "@/components/pay-button"
+
+function UserMenu() {
+  const { user } = useUser()
+  const clerk = useClerk()
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+
+  if (!user) return null
+
+  const initials =
+    `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}` ||
+    (user.primaryEmailAddress?.emailAddress.slice(0, 2).toUpperCase() ?? "U")
+
+  const menuLinks = [
+    { name: "My Applications", href: "/applications", icon: ClipboardList },
+    { name: "Saved Jobs", href: "/saved-jobs", icon: Bookmark },
+    { name: "Profile", href: "/profile", icon: User },
+  ]
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-label="Account menu"
+        aria-expanded={open}
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-black shadow-sm ring-2 ring-primary/20 transition-all hover:ring-primary/50"
+      >
+        {initials.toUpperCase()}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute top-full right-0 z-50 mt-2 w-56 animate-in rounded-2xl border border-border bg-white p-2 shadow-xl fade-in slide-in-from-top-1 duration-200">
+            <div className="mb-1 border-b border-border px-3 py-2">
+              <p className="truncate text-sm font-semibold text-foreground">{user.fullName || "Oasian user"}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {user.primaryEmailAddress?.emailAddress}
+              </p>
+            </div>
+            {menuLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                <link.icon className="h-4 w-4 text-primary" />
+                {link.name}
+              </Link>
+            ))}
+            <button
+              type="button"
+              onClick={async () => {
+                setOpen(false)
+                await clerk.signOut()
+                router.push("/")
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-secondary"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign out
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
 
 export function Navbar() {
   const pathname = usePathname()
+  const { openAuth } = useAuthModal()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const navLinks = [
@@ -77,6 +149,10 @@ export function Navbar() {
         </div>
 
         <div className="hidden items-center gap-3 lg:flex">
+          <PayButton
+            compact
+            className="h-9 gap-1.5 bg-white px-3.5 text-xs font-semibold text-black shadow-sm hover:bg-white/90"
+          />
           <Link href="/resume">
             <Button className="gap-2 bg-white text-black shadow-md shadow-primary/20 hover:opacity-95">
               <FileText className="h-4 w-4" />
@@ -85,43 +161,33 @@ export function Navbar() {
           </Link>
 
           <Show when="signed-out">
-            <SignInButton mode="modal">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="font-semibold text-white -foreground hover:text-foreground"
-              >
-                Sign In
-              </Button>
-            </SignInButton>
-            <SignUpButton mode="modal">
-              <Button
-                size="sm"
-                className="bg-white text-black hover:bg-primary-hover shadow-sm font-semibold"
-              >
-                Sign Up
-              </Button>
-            </SignUpButton>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => openAuth("sign-in")}
+              className="font-semibold text-white -foreground hover:text-foreground"
+            >
+              Sign In
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => openAuth("sign-up")}
+              className="bg-white text-black hover:bg-primary-hover shadow-sm font-semibold"
+            >
+              Sign Up
+            </Button>
           </Show>
 
           <Show when="signed-in">
             <div className="flex items-center gap-3 pl-1">
-              <UserButton
-                userProfileMode="modal"
-                appearance={{
-                  elements: {
-                    avatarBox:
-                      "h-9 w-9 ring-2 ring-primary/20 hover:ring-primary/50 transition-all",
-                  },
-                }}
-              />
+              <UserMenu />
             </div>
           </Show>
         </div>
 
         <div className="flex lg:hidden items-center gap-2">
           <Show when="signed-in">
-            <UserButton userProfileMode="modal" />
+            <UserMenu />
           </Show>
           <Link href="/resume">
             <Button
@@ -170,17 +236,30 @@ export function Navbar() {
           </nav>
 
           <div className="mt-4 pt-4 border-t border-border flex flex-col gap-2">
+            <PayButton
+              compact
+              className="w-full justify-center bg-primary text-primary-foreground hover:bg-primary-hover"
+            />
             <Show when="signed-out">
-              <SignInButton mode="modal">
-                <Button variant="outline" className="w-full justify-center">
-                  Sign In
-                </Button>
-              </SignInButton>
-              <SignUpButton mode="modal">
-                <Button className="w-full justify-center bg-primary text-primary-foreground hover:bg-primary-hover">
-                  Sign Up Free
-                </Button>
-              </SignUpButton>
+              <Button
+                variant="outline"
+                className="w-full justify-center"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  openAuth("sign-in")
+                }}
+              >
+                Sign In
+              </Button>
+              <Button
+                className="w-full justify-center bg-primary text-primary-foreground hover:bg-primary-hover"
+                onClick={() => {
+                  setMobileMenuOpen(false)
+                  openAuth("sign-up")
+                }}
+              >
+                Sign Up Free
+              </Button>
             </Show>
           </div>
         </div>

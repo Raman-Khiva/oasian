@@ -6,6 +6,7 @@ import "@workspace/ui/globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { StoreProvider } from "@/store/provider"
 import { UserSync } from "@/components/user-sync"
+import { AuthModalProvider } from "@/components/auth-modal"
 import { ProfilePrompt } from "@/components/profile-prompt"
 import { cn } from "@workspace/ui/lib/utils"
 
@@ -39,12 +40,14 @@ export default function RootLayout({
       style={{ colorScheme: "light" }}
     >
       <body className="bg-background text-foreground">
-        <ClerkProvider>
+        <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
           <StoreProvider>
             <ThemeProvider>
-              <UserSync />
-              <ProfilePrompt />
-              {children}
+              <AuthModalProvider>
+                <UserSync />
+                <ProfilePrompt />
+                {children}
+              </AuthModalProvider>
             </ThemeProvider>
           </StoreProvider>
         </ClerkProvider>

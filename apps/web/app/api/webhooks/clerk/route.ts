@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server"
 import { Webhook } from "svix"
 import { headers } from "next/headers"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000"
+const API_URL = process.env.NEXT_PUBLIC_API_URL
 
 export async function POST(req: NextRequest) {
+  if (!API_URL) {
+    return NextResponse.json({ error: "NEXT_PUBLIC_API_URL is not configured" }, { status: 500 })
+  }
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET
   const headerPayload = await headers()
   const svix_id = headerPayload.get("svix-id")

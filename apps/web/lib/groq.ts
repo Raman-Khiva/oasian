@@ -9,7 +9,7 @@ import {
 import { DUMMY_JOBS } from "./jobs-data"
 import { matchJobsForResume } from "./resume-analyzer"
 
-export const GROQ_RESUME_MODEL = process.env.GROQ_RESUME_MODEL || "openai/gpt-oss-120b"
+export const GROQ_RESUME_MODEL = process.env.GROQ_RESUME_MODEL as string
 
 let groqInstance: Groq | null = null
 
