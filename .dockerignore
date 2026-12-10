@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+
+**/.env
+**/.env.*
+!**/.env.example
+
+infra/
+**/.terraform
+**/*.tfstate
+**/*.tfstate.*
+
+**/*.log
