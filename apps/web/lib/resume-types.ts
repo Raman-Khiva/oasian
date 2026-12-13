@@ -104,6 +104,66 @@ export interface AnalysisFeedback {
   analyzedAt: string
 }
 
+// ─── Generated resume content (analysis + resume document) ──────────────────
+// Rendered in this consistent order: top info → skills → education → projects
+// → experience → achievements & contributions.
+
+export interface GeneratedResumeLink {
+  label: string
+  url: string
+}
+
+export interface GeneratedResumeTopInfo {
+  fullName: string
+  title: string
+  email: string
+  phone: string
+  location: string
+  links: GeneratedResumeLink[]
+  summary: string
+}
+
+export interface GeneratedEducationEntry {
+  id: string
+  degree: string
+  school: string
+  location: string
+  dates: string
+  details: string[]
+}
+
+export interface GeneratedProjectEntry {
+  id: string
+  name: string
+  techStack: string[]
+  link?: string
+  bullets: string[]
+}
+
+export interface GeneratedExperienceEntry {
+  id: string
+  role: string
+  company: string
+  location: string
+  dates: string
+  bullets: string[]
+  /** True when built from projects/academic work because there is no formal experience */
+  isTemplate?: boolean
+}
+
+export interface GeneratedResumeContent {
+  topInfo: GeneratedResumeTopInfo
+  skills: string[]
+  education: GeneratedEducationEntry[]
+  projects: GeneratedProjectEntry[]
+  experience: GeneratedExperienceEntry[]
+  /** Only populated when the resume clearly signals leadership/responsibility roles */
+  positionsOfResponsibility: string[]
+  achievements: string[]
+  hasFormalExperience: boolean
+  generatedAt: string
+}
+
 export interface Job {
   id: string
   title: string

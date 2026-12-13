@@ -4,7 +4,8 @@ import {
   AnalysisFeedback, 
   SectionScore, 
   WeakSection, 
-  MissingOrError
+  MissingOrError,
+  GeneratedResumeContent
 } from "./resume-types"
 import { DUMMY_JOBS } from "./jobs-data"
 import { matchJobsForResume } from "./resume-analyzer"
@@ -484,4 +485,155 @@ Output STRICTLY valid JSON with structure:
   const feedback = await analyzeResumeWithGroq(improvedResume)
 
   return { improvedResume, feedback }
+}
+
+/**
+ * Generates a polished, structured resume document from the extracted resume
+ * data. Runs alongside the existing analysis (which stays exactly as it was) so
+ * the UI can show analysis on one side and the resume content on the other.
+ *
+ * Consistent section order: top info → skills → education → projects →
+ * experience → achievements & contributions.
+ */
+export async function generateResumeContentWithGroq(
+  resume: ResumeData,
+  rawText?: string
+): Promise<GeneratedResumeContent> {
+  const groq = getGroqClient()
+
+  const systemPrompt = `You are an expert resume writer and career coach. You receive structured resume data (and possibly the original resume text) and must produce a clean, professional, ATS-friendly resume document as JSON.
+
+STRICT RULES:
+1. REPHRASE AND RESTRUCTURE ONLY. You may never add a skill, project, experience, achievement, certification or any other item that the candidate's resume does not strongly signal. No inventing companies, degrees, dates, metrics, technologies, or responsibilities. If something is not clearly in the data, leave it out.
+2. Rewrite wording to be concise, professional, and impactful (strong action verbs, keep any existing metrics). Keep each bullet to one line where possible.
+3. Keep the SAME section order in the output object: topInfo, skills, education, projects, experience, positionsOfResponsibility, achievements.
+4. If the candidate has NO work experience (experience is empty):
+   - Set "hasFormalExperience": false.
+   - Do NOT invent jobs. Fill "experience" with 1-2 entries marked "isTemplate": true built ONLY from their real projects/academic work, formatted like experience entries: role = a truthful project role (e.g. "Full-Stack Developer (Project)"), company = the project name or "Academic Project", dates = the project period or "Ongoing", and bullets = outcomes you can honestly derive from the project description.
+5. Positions of Responsibility: ONLY include roles the resume clearly signals (e.g. club president/lead, class representative, event organiser, open-source maintainer, volunteer lead, team captain). Each item: role, organisation, period if known, and one short line of what was done. If there is no clear signal, return an empty array. Never pad.
+6. Achievements & Contributions: include real certifications, awards, hackathons, publications, open-source or community contributions found in the data. If none exist, leave the array empty (do not pad).
+7. Education details: include GPA, honors, relevant coursework only when present in the data.
+8. Return ONLY valid JSON, no markdown fences or commentary.
+
+JSON schema:
+{
+  "topInfo": {
+    "fullName": string,
+    "title": string,
+    "email": string,
+    "phone": string,
+    "location": string,
+    "links": [{ "label": "LinkedIn" | "GitHub" | "Portfolio" | "Website", "url": string }],
+    "summary": string (2-3 sentence professional summary, rephrased from the candidate's own background)
+  },
+  "skills": string[] (keep each skill discrete, exactly the skills present in the data),
+  "education": [{ "id": string, "degree": string, "school": string, "location": string, "dates": string, "details": string[] }],
+  "projects": [{ "id": string, "name": string, "techStack": string[], "link": string, "bullets": string[] }],
+  "experience": [{ "id": string, "role": string, "company": string, "location": string, "dates": string, "bullets": string[], "isTemplate": boolean }],
+  "positionsOfResponsibility": string[] (empty array when not clearly present),
+  "achievements": string[],
+  "hasFormalExperience": boolean
+}`
+
+  const completion = await groq.chat.completions.create({
+    model: GROQ_RESUME_MODEL,
+    messages: [
+      { role: "system", content: systemPrompt },
+      {
+        role: "user",
+        content: `Generate the resume document from this data:\n\n${JSON.stringify(
+          {
+            header: resume.header,
+            skills: resume.skills,
+            experience: resume.experience,
+            education: resume.education,
+            projects: resume.projects,
+            certifications: resume.certifications,
+            // Original text helps detect positions of responsibility that the
+            // structured extraction may have flattened into other sections.
+            rawText: rawText ? rawText.slice(0, 8000) : undefined,
+          },
+          null,
+          2
+        )}`
+      }
+    ],
+    response_format: { type: "json_object" },
+    temperature: 0.2
+  })
+
+  const rawContent = completion.choices[0]?.message?.content || "{}"
+  let parsed: any
+  try {
+    parsed = JSON.parse(rawContent)
+  } catch (err) {
+    console.error("[Groq Resume Generator] Failed to parse JSON response:", rawContent, err)
+    throw new Error("Invalid JSON received from Groq during resume generation.")
+  }
+
+  const asStringArray = (v: unknown) =>
+    Array.isArray(v) ? v.map((s) => String(s).trim()).filter(Boolean) : []
+
+  const experience = Array.isArray(parsed?.experience)
+    ? parsed.experience.map((exp: any, i: number) => ({
+        id: exp.id || `gen-exp-${i + 1}`,
+        role: exp.role || "Professional",
+        company: exp.company || "",
+        location: exp.location || "",
+        dates: exp.dates || "",
+        bullets: asStringArray(exp.bullets),
+        isTemplate: Boolean(exp.isTemplate),
+      }))
+    : []
+
+  const generated: GeneratedResumeContent = {
+    topInfo: {
+      fullName: parsed?.topInfo?.fullName || resume.header.fullName || "Candidate",
+      title: parsed?.topInfo?.title || resume.header.title || "Professional",
+      email: parsed?.topInfo?.email || resume.header.email || "",
+      phone: parsed?.topInfo?.phone || resume.header.phone || "",
+      location: parsed?.topInfo?.location || resume.header.location || "",
+      links: Array.isArray(parsed?.topInfo?.links)
+        ? parsed.topInfo.links
+            .filter((l: any) => l?.url)
+            .map((l: any) => ({ label: String(l.label || "Link"), url: String(l.url) }))
+        : [],
+      summary: parsed?.topInfo?.summary || resume.header.summary || "",
+    },
+    skills: asStringArray(parsed?.skills).length > 0 ? asStringArray(parsed?.skills) : resume.skills,
+    education: Array.isArray(parsed?.education)
+      ? parsed.education.map((edu: any, i: number) => ({
+          id: edu.id || `gen-edu-${i + 1}`,
+          degree: edu.degree || "Degree",
+          school: edu.school || "Institution",
+          location: edu.location || "",
+          dates: edu.dates || "",
+          details: asStringArray(edu.details),
+        }))
+      : [],
+    projects: Array.isArray(parsed?.projects)
+      ? parsed.projects.map((proj: any, i: number) => ({
+          id: proj.id || `gen-proj-${i + 1}`,
+          name: proj.name || "Project",
+          techStack: asStringArray(proj.techStack),
+          link: proj.link || undefined,
+          bullets: asStringArray(proj.bullets),
+        }))
+      : [],
+    experience,
+    positionsOfResponsibility: asStringArray(parsed?.positionsOfResponsibility),
+    achievements: asStringArray(parsed?.achievements),
+    hasFormalExperience:
+      typeof parsed?.hasFormalExperience === "boolean"
+        ? parsed.hasFormalExperience
+        : resume.experience.length > 0,
+    generatedAt: new Date().toISOString(),
+  }
+
+  // Safety net: never present template entries as formal work experience
+  if (!generated.hasFormalExperience) {
+    generated.experience = generated.experience.map((e) => ({ ...e, isTemplate: true }))
+  }
+
+  return generated
 }

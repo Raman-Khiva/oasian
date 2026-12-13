@@ -7,7 +7,8 @@ import { Button } from "@workspace/ui/components/button"
 import { 
   ResumeData, 
   AnalysisFeedback,
-  ImprovementItem 
+  ImprovementItem,
+  GeneratedResumeContent
 } from "@/lib/resume-types"
 import { 
   EMPTY_RESUME,
@@ -46,7 +47,9 @@ import {
   Mail,
   Phone,
   MapPin,
-  ExternalLink
+  ExternalLink,
+  Download,
+  Loader2
 } from "lucide-react"
 
 interface UploadedFileInfo {
@@ -61,6 +64,8 @@ export default function ResumePage() {
   const { data: analysesData } = useListAnalysesQuery(undefined, { skip: !userId })
   const [currentResume, setCurrentResume] = useState<ResumeData | null>(null)
   const [feedback, setFeedback] = useState<AnalysisFeedback | null>(null)
+  const [generatedResume, setGeneratedResume] = useState<GeneratedResumeContent | null>(null)
+  const [isGeneratingResume, setIsGeneratingResume] = useState(false)
   const [isScanning, setIsScanning] = useState(false)
   const [isOptimizing, setIsOptimizing] = useState(false)
   const [scanStep, setScanStep] = useState(0)
@@ -102,11 +107,48 @@ export default function ResumePage() {
     }
   }, [toastMessage])
 
+  // Generate the formatted resume content used for PDF export (on demand).
+  // The analysis itself is untouched — this is an additional output.
+  const generateResumeContent = async (
+    resumeToGenerate: ResumeData
+  ): Promise<GeneratedResumeContent | null> => {
+    setIsGeneratingResume(true)
+    try {
+      const res = await fetch("/api/resume/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resume: resumeToGenerate, rawText: rawText || undefined })
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        throw new Error(data.details || data.error || "Resume content generation failed")
+      }
+      setGeneratedResume(data.generatedResume)
+      return data.generatedResume as GeneratedResumeContent
+    } catch (err: any) {
+      console.warn("[ResumePage] Resume content generation failed:", err)
+      setToastMessage(`Resume content generation failed: ${err.message}`)
+      return null
+    } finally {
+      setIsGeneratingResume(false)
+    }
+  }
+
+  // Download the resume as a PDF (generates the content first if needed)
+  const handleDownloadPdf = async () => {
+    if (!currentResume || isGeneratingResume) return
+    const content = generatedResume ?? (await generateResumeContent(currentResume))
+    if (!content) return
+    const { downloadResumePdf } = await import("@/lib/resume-pdf")
+    downloadResumePdf(content)
+  }
+
   // Upload document file (PDF, TXT, MD, etc.) directly to Groq extraction and analysis pipeline
   const uploadAndScanFile = async (file: File, fileInfo: UploadedFileInfo) => {
     setIsScanning(true)
     setScanStep(1)
     setUploadedFile(fileInfo)
+    setGeneratedResume(null)
 
     // Visual step progression while Groq LPU infers
     const timer1 = setTimeout(() => setScanStep(2), 1200)
@@ -163,6 +205,7 @@ export default function ResumePage() {
   ) => {
     setIsScanning(true)
     setScanStep(1)
+    setGeneratedResume(null)
 
     // Visual step progression while Groq LPU infers
     const timer1 = setTimeout(() => setScanStep(2), 1100)
@@ -926,6 +969,33 @@ export default function ResumePage() {
           {/* REAL ANALYSIS RESULTS: ONLY SHOWN WHEN USER ANALYZES */}
           {feedback && currentResume && !isScanning && (
             <>
+              {/* PDF DOWNLOAD BAR */}
+              <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-foreground">PDF</p>
+                    <p className="text-xs text-muted-foreground">
+                      Download your resume as a formatted PDF
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  onClick={handleDownloadPdf}
+                  disabled={isGeneratingResume}
+                  className="h-9 w-full gap-1.5 bg-primary text-xs font-semibold text-white hover:bg-primary-hover sm:w-auto sm:px-5"
+                >
+                  {isGeneratingResume ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="h-4 w-4" />
+                  )}
+                  {isGeneratingResume ? "Preparing…" : "Download"}
+                </Button>
+              </section>
+
               {/* ATS SCORE SUMMARY DASHBOARD */}
               <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
