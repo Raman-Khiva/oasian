@@ -1,41 +1,34 @@
 import { NextRequest, NextResponse } from "next/server"
-import { 
-  analyzeResumeWithGroq, 
-  extractResumeWithGroq, 
-  GROQ_RESUME_MODEL 
-} from "@/lib/groq"
+import { check, ENGINE_VERSION } from "@veriworkly/ats-engine"
 import { extractTextFromDocument } from "@/lib/document-parser"
+import { mapAtsReportToFeedback, resumeFromAtsParsed } from "@/lib/ats-engine-report"
+import { resumeToAnalysisText } from "@/lib/api-mappers"
 import { ResumeData } from "@/lib/resume-types"
 
+function detectFormat(fileName: string, mimeType: string): "pdf" | "docx" | "html" | "text" {
+  const name = fileName.toLowerCase()
+  if (name.endsWith(".pdf") || mimeType === "application/pdf") return "pdf"
+  if (name.endsWith(".docx") || mimeType.includes("wordprocessingml")) return "docx"
+  if (name.endsWith(".html") || name.endsWith(".htm") || mimeType === "text/html") return "html"
+  return "text"
+}
+
 export async function GET() {
-  const hasKey = Boolean(process.env.GROQ_API_KEY)
   return NextResponse.json({
     status: "ok",
-    model: GROQ_RESUME_MODEL,
-    hasApiKey: hasKey,
-    provider: "Groq LPU Inference"
+    engine: `ats-engine ${ENGINE_VERSION}`,
+    provider: "@veriworkly/ats-engine",
   })
 }
 
 export async function POST(req: NextRequest) {
   try {
-    if (!process.env.GROQ_API_KEY) {
-      return NextResponse.json(
-        {
-          error: "GROQ_API_KEY is not configured in the server environment.",
-          details: "Please ensure GROQ_API_KEY is defined in .env or apps/web/.env"
-        },
-        { status: 500 }
-      )
-    }
-
     const contentType = req.headers.get("content-type") || ""
 
     // Case 1: Uploading a file (PDF, TXT, MD, JSON) via multipart/form-data
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData()
       const file = formData.get("file") as File | null
-
       if (!file) {
         return NextResponse.json(
           { error: "No file was uploaded in the request." },
@@ -43,61 +36,51 @@ export async function POST(req: NextRequest) {
         )
       }
 
-      // 1. Extract raw text from the document (PDF via unpdf, TXT, MD)
       const arrayBuffer = await file.arrayBuffer()
-      const { text: rawText } = await extractTextFromDocument(
-        arrayBuffer,
-        file.name,
-        file.type
-      )
+      const { text: rawText } = await extractTextFromDocument(arrayBuffer, file.name, file.type)
 
-      // 2. Extract structured ResumeData using Groq SDK and the actual model
-      const resume = await extractResumeWithGroq(rawText, file.name)
-
-      // 3. Analyze the extracted resume using Groq SDK
-      const feedback = await analyzeResumeWithGroq(resume, rawText)
+      const report = check(rawText, undefined, {
+        file: { name: file.name, bytes: file.size, format: detectFormat(file.name, file.type) },
+      })
 
       return NextResponse.json({
         success: true,
-        model: GROQ_RESUME_MODEL,
-        resume,
+        model: `ats-engine ${report.engine.version}`,
+        resume: resumeFromAtsParsed(report.parsed, file.name),
         rawText,
-        feedback
+        feedback: mapAtsReportToFeedback(report),
       })
     }
 
-    // Case 2: JSON payload (Pasting raw text or re-scanning existing resume)
+    // Case 2: JSON payload (pasted raw text and/or an already structured resume)
     const body = await req.json().catch(() => ({}))
-    const rawText: string | undefined = body.rawText
-    let resume: ResumeData = body.resume
+    const rawText: string | undefined =
+      typeof body.rawText === "string" && body.rawText.trim() ? body.rawText : undefined
+    const resume: ResumeData | undefined = body.resume
 
-    if (!resume) {
-      if (rawText && typeof rawText === "string" && rawText.trim().length > 0) {
-        // Extract structured resume data from raw text using Groq
-        resume = await extractResumeWithGroq(rawText, "Pasted Resume")
-      } else {
-        return NextResponse.json(
-          { error: "Resume data or rawText is required for analysis." },
-          { status: 400 }
-        )
-      }
+    const text = rawText || (resume ? resumeToAnalysisText(resume) : "")
+    if (!text.trim()) {
+      return NextResponse.json(
+        { error: "Resume data or rawText is required for analysis." },
+        { status: 400 }
+      )
     }
 
-    const feedback = await analyzeResumeWithGroq(resume, rawText)
+    const report = check(text)
 
     return NextResponse.json({
       success: true,
-      model: GROQ_RESUME_MODEL,
-      resume,
+      model: `ats-engine ${report.engine.version}`,
+      resume: resume ?? resumeFromAtsParsed(report.parsed),
       rawText,
-      feedback
+      feedback: mapAtsReportToFeedback(report),
     })
   } catch (error: any) {
-    console.error("[/api/resume/analyze POST] Groq analysis error:", error)
+    console.error("[/api/resume/analyze POST] ATS engine error:", error)
     return NextResponse.json(
       {
-        error: "Failed to analyze resume with Groq SDK",
-        details: error?.message || String(error)
+        error: "Failed to analyze resume with the ATS engine",
+        details: error?.message || String(error),
       },
       { status: 500 }
     )

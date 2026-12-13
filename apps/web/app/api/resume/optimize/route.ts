@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { optimizeResumeWithGroq, GROQ_RESUME_MODEL } from "@/lib/groq"
+import { optimizeResumeWithOpenAI, OPENAI_RESUME_MODEL } from "@/lib/openai"
 import { ResumeData } from "@/lib/resume-types"
 
 export async function POST(req: NextRequest) {
@@ -14,29 +14,29 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (!process.env.GROQ_API_KEY) {
+    if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json(
         {
-          error: "GROQ_API_KEY is not configured in the server environment.",
-          details: "Please ensure GROQ_API_KEY is defined in .env or apps/web/.env"
+          error: "OPENAI_API_KEY is not configured in the server environment.",
+          details: "Please ensure OPENAI_API_KEY is defined in .env or apps/web/.env"
         },
         { status: 500 }
       )
     }
 
-    const { improvedResume, feedback } = await optimizeResumeWithGroq(resume)
+    const { improvedResume, feedback } = await optimizeResumeWithOpenAI(resume)
 
     return NextResponse.json({
       success: true,
-      model: GROQ_RESUME_MODEL,
+      model: OPENAI_RESUME_MODEL,
       improvedResume,
       feedback
     })
   } catch (error: any) {
-    console.error("[/api/resume/optimize POST] Groq optimize error:", error)
+    console.error("[/api/resume/optimize POST] OpenAI optimize error:", error)
     return NextResponse.json(
       {
-        error: "Failed to optimize resume with Groq SDK",
+        error: "Failed to optimize resume with OpenAI SDK",
         details: error?.message || String(error)
       },
       { status: 500 }

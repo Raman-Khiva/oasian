@@ -188,7 +188,7 @@ export interface Job {
   requirements: string[]
   benefits: string[]
   department: string
-  applicantCount: number
+  applicantCount?: number
   applyUrl?: string | null
   source?: string | null
 }

@@ -7,8 +7,7 @@ import { Button } from "@workspace/ui/components/button"
 import { 
   ResumeData, 
   AnalysisFeedback,
-  ImprovementItem,
-  GeneratedResumeContent
+  ImprovementItem
 } from "@/lib/resume-types"
 import { 
   EMPTY_RESUME,
@@ -16,13 +15,12 @@ import {
   analyzeResume 
 } from "@/lib/resume-analyzer"
 import { 
-  getStoredResume, 
   saveStoredResume, 
   syncResumeToProfile,
   getStoredProfile
 } from "@/lib/storage"
 import { useAppSelector } from "@/store/hooks"
-import { useAnalyzeResumeMutation, useListAnalysesQuery } from "@/features/analyses/analyses.api"
+import { useAnalyzeResumeMutation } from "@/features/analyses/analyses.api"
 import { mapApiAnalysisToFeedback, resumeToAnalysisText } from "@/lib/api-mappers"
 import {
   UploadCloud,
@@ -48,8 +46,6 @@ import {
   Phone,
   MapPin,
   ExternalLink,
-  Download,
-  Loader2
 } from "lucide-react"
 
 interface UploadedFileInfo {
@@ -61,13 +57,11 @@ interface UploadedFileInfo {
 export default function ResumePage() {
   const userId = useAppSelector((s) => s.auth.userId)
   const [analyzeResumeApi] = useAnalyzeResumeMutation()
-  const { data: analysesData } = useListAnalysesQuery(undefined, { skip: !userId })
   const [currentResume, setCurrentResume] = useState<ResumeData | null>(null)
   const [feedback, setFeedback] = useState<AnalysisFeedback | null>(null)
-  const [generatedResume, setGeneratedResume] = useState<GeneratedResumeContent | null>(null)
-  const [isGeneratingResume, setIsGeneratingResume] = useState(false)
+
   const [isScanning, setIsScanning] = useState(false)
-  const [isOptimizing, setIsOptimizing] = useState(false)
+
   const [scanStep, setScanStep] = useState(0)
   const [uploadedFile, setUploadedFile] = useState<UploadedFileInfo | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -76,28 +70,13 @@ export default function ResumePage() {
   const [inputTab, setInputTab] = useState<"upload" | "text" | "samples">("upload")
   const [rawText, setRawText] = useState("")
   const [isAiPowered, setIsAiPowered] = useState(false)
-  const [modelName, setModelName] = useState("openai/gpt-oss-120b")
+  const [modelName, setModelName] = useState("ats-engine")
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Load stored resume on mount ONLY if an actual resume was saved (no auto-analysis of placeholder data)
-  useEffect(() => {
-    const stored = getStoredResume()
-    if (stored && (stored.skills?.length > 0 || stored.experience?.length > 0 || stored.header?.summary)) {
-      setCurrentResume(stored)
-      setUploadedFile({
-        name: stored.versionName || "Saved Resume",
-        size: "Previously Saved",
-        uploadedAt: new Date(stored.updatedAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      })
-    }
-  }, [])
-
-  useEffect(() => {
-    const latest = analysesData?.items?.[0]
-    if (!latest) return
-    setFeedback((prev) => prev ?? mapApiAnalysisToFeedback(latest))
-  }, [analysesData])
+  // Intentionally nothing is restored on mount: the uploaded document bar and
+  // its analysis live only for the current document in this session and are
+  // cleared on refresh.
 
   // Auto-dismiss toast
   useEffect(() => {
@@ -107,50 +86,13 @@ export default function ResumePage() {
     }
   }, [toastMessage])
 
-  // Generate the formatted resume content used for PDF export (on demand).
-  // The analysis itself is untouched — this is an additional output.
-  const generateResumeContent = async (
-    resumeToGenerate: ResumeData
-  ): Promise<GeneratedResumeContent | null> => {
-    setIsGeneratingResume(true)
-    try {
-      const res = await fetch("/api/resume/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resume: resumeToGenerate, rawText: rawText || undefined })
-      })
-      const data = await res.json()
-      if (!res.ok || !data.success) {
-        throw new Error(data.details || data.error || "Resume content generation failed")
-      }
-      setGeneratedResume(data.generatedResume)
-      return data.generatedResume as GeneratedResumeContent
-    } catch (err: any) {
-      console.warn("[ResumePage] Resume content generation failed:", err)
-      setToastMessage(`Resume content generation failed: ${err.message}`)
-      return null
-    } finally {
-      setIsGeneratingResume(false)
-    }
-  }
-
-  // Download the resume as a PDF (generates the content first if needed)
-  const handleDownloadPdf = async () => {
-    if (!currentResume || isGeneratingResume) return
-    const content = generatedResume ?? (await generateResumeContent(currentResume))
-    if (!content) return
-    const { downloadResumePdf } = await import("@/lib/resume-pdf")
-    downloadResumePdf(content)
-  }
-
-  // Upload document file (PDF, TXT, MD, etc.) directly to Groq extraction and analysis pipeline
+  // Upload document file (PDF, TXT, MD, etc.) directly to the ATS engine
   const uploadAndScanFile = async (file: File, fileInfo: UploadedFileInfo) => {
     setIsScanning(true)
     setScanStep(1)
     setUploadedFile(fileInfo)
-    setGeneratedResume(null)
 
-    // Visual step progression while Groq LPU infers
+    // Visual step progression while the engine scores
     const timer1 = setTimeout(() => setScanStep(2), 1200)
     const timer2 = setTimeout(() => setScanStep(3), 3200)
 
@@ -175,7 +117,7 @@ export default function ResumePage() {
         setRawText(data.rawText)
       }
       setIsAiPowered(true)
-      setModelName(data.model || "openai/gpt-oss-120b")
+      setModelName(data.model || "ats-engine")
       saveStoredResume(data.resume)
       if (userId) {
         const text = resumeToAnalysisText(data.resume, data.rawText)
@@ -185,9 +127,9 @@ export default function ResumePage() {
           )
         }
       }
-      setToastMessage(`Resume "${file.name}" extracted and analyzed with Groq AI!`)
+      setToastMessage(`Resume "${file.name}" extracted and scored by the ATS engine!`)
     } catch (err: any) {
-      console.error("[ResumePage] Groq SDK file upload error:", err)
+      console.error("[ResumePage] ATS engine file upload error:", err)
       setToastMessage(`Analysis failed: ${err.message || String(err)}`)
     } finally {
       clearTimeout(timer1)
@@ -197,7 +139,7 @@ export default function ResumePage() {
     }
   }
 
-  // Trigger live AI scan sequence with Groq SDK
+  // Runs the ATS engine on the resume (no LLM involved)
   const triggerScan = async (
     resumeToAnalyze: ResumeData, 
     fileInfo?: UploadedFileInfo,
@@ -205,30 +147,12 @@ export default function ResumePage() {
   ) => {
     setIsScanning(true)
     setScanStep(1)
-    setGeneratedResume(null)
 
-    // Visual step progression while Groq LPU infers
-    const timer1 = setTimeout(() => setScanStep(2), 1100)
-    const timer2 = setTimeout(() => setScanStep(3), 2200)
+    // Visual step progression while the engine scores
+    const timer1 = setTimeout(() => setScanStep(2), 500)
+    const timer2 = setTimeout(() => setScanStep(3), 1000)
 
     try {
-      // Prefer Mongo API scoring when signed in
-      if (userId) {
-        const text = resumeToAnalysisText(resumeToAnalyze, customRawText)
-        if (!text.trim()) throw new Error("Resume text is empty")
-        const saved = await analyzeResumeApi({ text }).unwrap()
-        setCurrentResume(resumeToAnalyze)
-        setFeedback(mapApiAnalysisToFeedback(saved))
-        setIsAiPowered(false)
-        setModelName("oasian-analyzer")
-        saveStoredResume(resumeToAnalyze)
-        if (fileInfo) setUploadedFile(fileInfo)
-        setToastMessage(
-          `Resume scored ${saved.overallScore}/100 (ATS ${saved.atsScore}, impact ${saved.impactScore})`,
-        )
-        return
-      }
-
       const res = await fetch("/api/resume/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -241,34 +165,41 @@ export default function ResumePage() {
       const data = await res.json()
 
       if (!res.ok || !data.success) {
-        throw new Error(data.details || data.error || "Groq analysis request failed")
+        throw new Error(data.details || data.error || "ATS engine analysis failed")
       }
 
       const activeResume = data.resume || resumeToAnalyze
       setCurrentResume(activeResume)
       setFeedback(data.feedback)
       setIsAiPowered(true)
-      setModelName(data.model || "openai/gpt-oss-120b")
+      setModelName(data.model || "ats-engine")
       saveStoredResume(activeResume)
       if (fileInfo) {
         setUploadedFile(fileInfo)
       }
-      setToastMessage("Live AI analysis complete! Powered by Groq (openai/gpt-oss-120b)")
+      setToastMessage(
+        `ATS engine scored your resume ${data.feedback?.overallScore ?? "–"}/100.`
+      )
+
+      // Keep the account's analysis history in sync (does not affect what is displayed)
+      if (userId) {
+        const text = resumeToAnalysisText(activeResume, customRawText)
+        if (text.trim()) {
+          analyzeResumeApi({ text }).catch((err) =>
+            console.warn("[ResumePage] Could not persist analysis:", err),
+          )
+        }
+      }
     } catch (err: any) {
-      console.warn("[ResumePage] Analysis fallback:", err)
-      const fallback = analyzeResume(resumeToAnalyze)
+      console.warn("[ResumePage] ATS engine error:", err)
       setCurrentResume(resumeToAnalyze)
-      setFeedback(fallback)
+      setFeedback(null)
       setIsAiPowered(false)
       saveStoredResume(resumeToAnalyze)
       if (fileInfo) {
         setUploadedFile(fileInfo)
       }
-      setToastMessage(
-        err.message?.includes("GROQ_API_KEY") 
-          ? "Please add GROQ_API_KEY to your .env to enable live Groq AI analysis." 
-          : `Analysis completed using diagnostic engine (${err.message})`
-      )
+      setToastMessage(`ATS analysis failed: ${err.message}`)
     } finally {
       clearTimeout(timer1)
       clearTimeout(timer2)
@@ -277,48 +208,24 @@ export default function ResumePage() {
     }
   }
 
-  // Handle full resume optimization using Groq GPT-120B
-  const handleOptimizeWithGroq = async () => {
-    if (!currentResume) return
-    setIsOptimizing(true)
-    try {
-      const res = await fetch("/api/resume/optimize", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ resume: currentResume })
-      })
-
-      const data = await res.json()
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.details || data.error || "Failed to optimize resume with Groq")
-      }
-
-      setCurrentResume(data.improvedResume)
-      setFeedback(data.feedback)
-      setIsAiPowered(true)
-      saveStoredResume(data.improvedResume)
-      setToastMessage("Resume successfully rewritten & optimized to 95+ ATS score with Groq GPT-120B!")
-    } catch (err: any) {
-      console.error("[ResumePage] Optimize error:", err)
-      setToastMessage(`Optimization error: ${err.message}`)
-    } finally {
-      setIsOptimizing(false)
+  // Applies one AI improvement to the resume content it actually targets.
+  // Returns null when the suggestion can't be applied safely (nothing invented).
+  const applyImprovement = (resume: ResumeData, item: ImprovementItem): ResumeData | null => {
+    if (!item.after) return null
+    const updated: ResumeData = {
+      ...resume,
+      header: { ...resume.header },
+      experience: resume.experience.map(exp => ({ ...exp, bullets: [...exp.bullets] })),
+      projects: resume.projects.map(proj => ({ ...proj })),
+      skills: [...resume.skills],
     }
-  }
-
-  // Handle applying a single AI bullet rewrite / improvement
-  const handleApplyImprovement = (item: ImprovementItem) => {
-    if (!currentResume || !feedback || item.applied) return
-
-    let updated = { ...currentResume }
 
     if (item.section === "summary") {
-      updated.header = {
-        ...updated.header,
-        summary: item.after
-      }
-    } else if (item.section === "experience") {
+      updated.header.summary = item.after
+      return updated
+    }
+
+    if (item.section === "experience") {
       let bulletReplaced = false
       updated.experience = updated.experience.map(exp => {
         const newBullets = exp.bullets.map(b => {
@@ -330,65 +237,103 @@ export default function ResumePage() {
         })
         return { ...exp, bullets: newBullets }
       })
+      if (!bulletReplaced) return null
+      return updated
+    }
 
-      if (!bulletReplaced && updated.experience.length > 0 && updated.experience[0]) {
-        const firstExp = updated.experience[0]
-        updated.experience[0] = {
-          ...firstExp,
-          bullets: [item.after, ...firstExp.bullets.slice(1)]
-        }
-      }
-    } else if (item.section === "skills") {
+    if (item.section === "skills") {
       const newSkills = item.after
         .split(/[,•\n]/)
         .map(s => s.trim())
         .filter(s => s && !updated.skills.includes(s))
-      if (newSkills.length > 0) {
-        updated.skills = [...updated.skills, ...newSkills]
-      }
+      if (newSkills.length === 0) return null
+      updated.skills = [...updated.skills, ...newSkills]
+      return updated
     }
 
-    const updatedImprovements = feedback.improvements.map(imp => 
+    if (item.section === "projects") {
+      let projectReplaced = false
+      updated.projects = updated.projects.map(proj => {
+        if (!projectReplaced && (proj.description.toLowerCase().includes(item.before.slice(0, 20).toLowerCase()) || item.before.includes(proj.description))) {
+          projectReplaced = true
+          return { ...proj, description: item.after }
+        }
+        return proj
+      })
+      if (!projectReplaced) return null
+      return updated
+    }
+
+    // "header" suggestions can't be applied safely to contact fields
+    return null
+  }
+
+  // Handle applying a single AI bullet rewrite / improvement
+  const handleApplyImprovement = (item: ImprovementItem) => {
+    if (!currentResume || !feedback || item.applied) return
+
+    const updated = applyImprovement(currentResume, item)
+    if (!updated) {
+      setToastMessage("This suggestion can't be applied automatically — edit the section manually.")
+      return
+    }
+
+    const updatedImprovements = feedback.improvements.map(imp =>
       imp.id === item.id ? { ...imp, applied: true } : imp
     )
-
-    const newScore = Math.min(99, feedback.overallScore + 4)
-    const newAts = Math.min(99, feedback.atsScore + 4)
+    // Re-score the actual updated content instead of bumping numbers
+    const reanalyzed = analyzeResume(updated)
 
     setCurrentResume(updated)
     setFeedback({
-      ...feedback,
-      overallScore: newScore,
-      atsScore: newAts,
-      improvements: updatedImprovements
+      ...reanalyzed,
+      improvements: updatedImprovements,
+      targetRoles: feedback.targetRoles,
+      recommendedJobIds: feedback.recommendedJobIds,
     })
     saveStoredResume(updated)
-    setToastMessage(`Applied improvement! ATS score increased to ${newAts}/100.`)
+    setToastMessage(`Improvement applied. Updated resume score: ${reanalyzed.overallScore}/100.`)
   }
 
   // Handle applying all improvements
   const handleApplyAllImprovements = () => {
     if (!currentResume || !feedback) return
-    let updated = { ...currentResume }
 
-    feedback.improvements.forEach(item => {
-      if (item.section === "summary" && item.after) {
-        updated.header.summary = item.after
+    let updated = currentResume
+    const appliedIds = new Set<string>()
+    for (const item of feedback.improvements) {
+      if (item.applied) {
+        appliedIds.add(item.id)
+        continue
       }
-    })
+      const next = applyImprovement(updated, item)
+      if (next) {
+        updated = next
+        appliedIds.add(item.id)
+      }
+    }
 
-    const updatedImprovements = feedback.improvements.map(imp => ({ ...imp, applied: true }))
+    if (appliedIds.size === 0) {
+      setToastMessage("No suggestions could be applied automatically.")
+      return
+    }
+
+    const updatedImprovements = feedback.improvements.map(imp =>
+      appliedIds.has(imp.id) ? { ...imp, applied: true } : imp
+    )
+    const reanalyzed = analyzeResume(updated)
 
     setCurrentResume(updated)
     setFeedback({
-      ...feedback,
-      overallScore: 95,
-      atsScore: 96,
-      impactScore: 94,
-      improvements: updatedImprovements
+      ...reanalyzed,
+      improvements: updatedImprovements,
+      targetRoles: feedback.targetRoles,
+      recommendedJobIds: feedback.recommendedJobIds,
     })
     saveStoredResume(updated)
-    setToastMessage("All AI improvements applied! Resume score upgraded to 95+.")
+    setToastMessage(
+      `${appliedIds.size} improvement${appliedIds.size === 1 ? "" : "s"} applied. Updated resume score: ${reanalyzed.overallScore}/100.`
+    )
   }
 
   // Handle sample selection
@@ -443,7 +388,7 @@ export default function ResumePage() {
       return
     }
 
-    // For PDF, TXT, DOCX, MD: send directly to Groq extraction and analysis
+    // For PDF, TXT, DOCX, MD: send directly to the ATS engine
     await uploadAndScanFile(file, fileInfo)
   }
 
@@ -473,7 +418,7 @@ export default function ResumePage() {
     }
   }
 
-  // Submit raw text for analysis using Groq extraction
+  // Submit raw text for analysis using the ATS engine
   const handleRawTextSubmit = async () => {
     if (!rawText.trim()) return
     setIsScanning(true)
@@ -499,20 +444,20 @@ export default function ResumePage() {
       const data = await res.json()
 
       if (!res.ok || !data.success) {
-        throw new Error(data.details || data.error || "Groq analysis request failed")
+        throw new Error(data.details || data.error || "ATS analysis request failed")
       }
 
       setCurrentResume(data.resume)
       setFeedback(data.feedback)
       setIsAiPowered(true)
-      setModelName(data.model || "openai/gpt-oss-120b")
+      setModelName(data.model || "ats-engine")
       saveStoredResume(data.resume)
       if (userId && rawText.trim()) {
         analyzeResumeApi({ text: rawText }).catch((err) =>
           console.warn("[ResumePage] Could not persist analysis:", err),
         )
       }
-      setToastMessage("Pasted resume extracted & analyzed with Groq AI!")
+      setToastMessage("Pasted resume parsed and scored by the ATS engine!")
     } catch (err: any) {
       console.error("[ResumePage] Raw text analysis error:", err)
       setToastMessage(`Analysis error: ${err.message || String(err)}`)
@@ -784,7 +729,7 @@ export default function ResumePage() {
                     disabled={isScanning || !rawText.trim()}
                     className="bg-primary hover:bg-primary-hover text-white gap-2 text-xs"
                   >
-                    Analyze Text with Groq AI
+                    Analyze Text
                   </Button>
                 </div>
               </div>
@@ -843,7 +788,11 @@ export default function ResumePage() {
                   {currentResume && (
                     <Button
                       size="sm"
-                      onClick={() => triggerScan(currentResume, uploadedFile)}
+                      onClick={() =>
+                        // Re-score the original document text when we have it:
+                        // currentResume is only the ATS-parsed subset after a scan
+                        triggerScan(currentResume, uploadedFile, rawText || undefined)
+                      }
                       disabled={isScanning}
                       className="text-xs h-8 bg-primary hover:bg-primary-hover text-white gap-1.5"
                     >
@@ -851,17 +800,7 @@ export default function ResumePage() {
                       {feedback ? "Re-analyze" : "Analyze Now"}
                     </Button>
                   )}
-                  {feedback && currentResume && (
-                    <Button
-                      size="sm"
-                      onClick={handleOptimizeWithGroq}
-                      disabled={isOptimizing || isScanning}
-                      className="text-xs h-8 bg-primary hover:bg-primary-hover text-white gap-1.5"
-                    >
-                      <Wand2 className={`h-3.5 w-3.5 ${isOptimizing ? "animate-spin" : ""}`} />
-                      {isOptimizing ? "Optimizing..." : "Auto-Optimize with Groq"}
-                    </Button>
-                  )}
+
                 </div>
               </div>
             )}
@@ -878,13 +817,13 @@ export default function ResumePage() {
                   <div className="flex items-center justify-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
                     <h3 className="text-base font-bold text-foreground">
-                      Live Groq LPU Inference in Progress
+                      ATS Engine Scoring in Progress
                     </h3>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-                    {scanStep === 1 && "Extracting text from uploaded document with Groq SDK..."}
-                    {scanStep === 2 && "Extracting candidate profile and skills with Groq SDK (openai/gpt-oss-120b)..."}
-                    {scanStep === 3 && "Scoring ATS parsability, power verbs, and recruiter recommendations..."}
+                    {scanStep === 1 && "Reading your resume the way an ATS parser does..."}
+                    {scanStep === 2 && "Recovering contact details, roles, education and skills..."}
+                    {scanStep === 3 && "Scoring parsing, structure, content, format and writing..."}
                   </p>
                 </div>
                 <div className="w-72 h-2 bg-primary/20 rounded-full overflow-hidden">
@@ -909,7 +848,7 @@ export default function ResumePage() {
                   Ready to Analyze Your Resume
                 </h3>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                  Upload your resume file above, paste text, or load data from your profile to run a real-time Groq AI diagnostic scan. No mock data will be shown—only your actual ATS compatibility results.
+                  Upload your resume file above, paste text, or load data from your profile to run a real-time ATS-engine scan. No mock data will be shown—only your actual ATS compatibility results.
                 </p>
 
                 {/* 3 Value Pillars */}
@@ -969,33 +908,6 @@ export default function ResumePage() {
           {/* REAL ANALYSIS RESULTS: ONLY SHOWN WHEN USER ANALYZES */}
           {feedback && currentResume && !isScanning && (
             <>
-              {/* PDF DOWNLOAD BAR */}
-              <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-foreground">PDF</p>
-                    <p className="text-xs text-muted-foreground">
-                      Download your resume as a formatted PDF
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  onClick={handleDownloadPdf}
-                  disabled={isGeneratingResume}
-                  className="h-9 w-full gap-1.5 bg-primary text-xs font-semibold text-white hover:bg-primary-hover sm:w-auto sm:px-5"
-                >
-                  {isGeneratingResume ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Download className="h-4 w-4" />
-                  )}
-                  {isGeneratingResume ? "Preparing…" : "Download"}
-                </Button>
-              </section>
-
               {/* ATS SCORE SUMMARY DASHBOARD */}
               <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 
@@ -1009,7 +921,7 @@ export default function ResumePage() {
                       {isAiPowered ? (
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Live Groq AI
+                          Live ATS Engine
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
@@ -1162,7 +1074,7 @@ export default function ResumePage() {
                         </h3>
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Quantified metric injections & power verb rewrites generated by Groq ({modelName})
+                        Quantified metric injections & power verb rewrites generated by the ATS analysis ({modelName})
                       </p>
                     </div>
 
@@ -1392,49 +1304,40 @@ export default function ResumePage() {
                 </div>
               </section>
 
-              {/* TARGET ROLES & MATCHED CAREER OPPORTUNITIES */}
-              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Target className="h-5 w-5 text-primary" />
-                      <h3 className="text-base font-bold text-foreground">Recommended Target Roles</h3>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Based on your demonstrated skills and experience profile evaluated by Groq AI:
-                    </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      {feedback.targetRoles && feedback.targetRoles.length > 0 ? (
-                        feedback.targetRoles.map((role, idx) => (
-                          <span 
+              {/* TARGET ROLES & MATCHED CAREER OPPORTUNITIES (only when the engine produced roles) */}
+              {feedback.targetRoles && feedback.targetRoles.length > 0 && (
+                <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Target className="h-5 w-5 text-primary" />
+                        <h3 className="text-base font-bold text-foreground">Recommended Target Roles</h3>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Based on your demonstrated skills and experience profile:
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {feedback.targetRoles.map((role, idx) => (
+                          <span
                             key={idx}
                             className="rounded-lg border border-border bg-secondary px-3 py-1 text-xs font-semibold text-primary"
                           >
                             {role}
                           </span>
-                        ))
-                      ) : (
-                        <>
-                          <span className="rounded-lg border border-border bg-secondary px-3 py-1 text-xs font-semibold text-primary">
-                            Full Stack Engineer
-                          </span>
-                          <span className="rounded-lg border border-border bg-secondary px-3 py-1 text-xs font-semibold text-primary">
-                            Software Engineer
-                          </span>
-                        </>
-                      )}
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <Link href="/jobs" className="shrink-0">
-                    <Button className="bg-primary hover:bg-primary-hover text-white gap-2 shadow-sm text-xs font-semibold">
-                      <Briefcase className="h-4 w-4" />
-                      Browse Matched Jobs
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Button>
-                  </Link>
-                </div>
-              </section>
+                    <Link href="/jobs" className="shrink-0">
+                      <Button className="bg-primary hover:bg-primary-hover text-white gap-2 shadow-sm text-xs font-semibold">
+                        <Briefcase className="h-4 w-4" />
+                        Browse Matched Jobs
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </Link>
+                  </div>
+                </section>
+              )}
 
               {/* EXTRACTED RESUME DATA OVERVIEW */}
               <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
@@ -1446,7 +1349,7 @@ export default function ResumePage() {
                         Extracted Resume Profile
                       </h3>
                       <span className="rounded-md bg-secondary border border-border px-2 py-0.5 text-[10px] font-bold text-primary">
-                        Groq AI Parsed
+                        ATS Parsed
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -1474,11 +1377,13 @@ export default function ResumePage() {
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
                       <div>
                         <h4 className="text-lg font-bold text-foreground">
-                          {currentResume.header.fullName || "Candidate Name"}
+                          {currentResume.header.fullName || "Name not provided"}
                         </h4>
-                        <p className="text-xs font-semibold text-primary">
-                          {currentResume.header.title || "Professional"}
-                        </p>
+                        {currentResume.header.title && (
+                          <p className="text-xs font-semibold text-primary">
+                            {currentResume.header.title}
+                          </p>
+                        )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {currentResume.header.email && (

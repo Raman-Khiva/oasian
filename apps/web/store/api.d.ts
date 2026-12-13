@@ -1,3 +1,0 @@
-import { type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
-export declare const api: import("@reduxjs/toolkit/query").Api<BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError>, {}, "api", "Profile" | "Jobs" | "Applications" | "Analyses" | "Me" | "Recommendations", typeof import("@reduxjs/toolkit/query").coreModuleName | typeof import("@reduxjs/toolkit/query/react").reactHooksModuleName>;
-//# sourceMappingURL=api.d.ts.map

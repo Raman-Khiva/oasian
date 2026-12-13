@@ -22,10 +22,7 @@ import {
   addJobApplication,
 } from "@/lib/storage"
 import { useAppSelector } from "@/store/hooks"
-import {
-  useListJobsQuery,
-  useGetRecommendationsQuery,
-} from "@/features/jobs/jobs.api"
+import { useListJobsQuery, useGetJobQuery } from "@/features/jobs/jobs.api"
 import {
   useListApplicationsQuery,
   useCreateApplicationMutation,
@@ -163,7 +160,7 @@ function FilterGroup({
   )
 }
 
-const JOBS_PER_PAGE = 30
+const JOBS_PER_PAGE = 50
 
 // UI filter values -> API enum values (see ListJobsQueryParams)
 const WORKPLACE_API_VALUES: Record<string, string> = {
@@ -404,7 +401,9 @@ function JobListingCard({
             variant="ghost"
             size="icon"
             onClick={(e) => onToggleSave(job.id, e)}
+            disabled={isApplied}
             aria-label={isSaved ? "Remove saved job" : "Save job"}
+            title={isApplied ? "Already applied" : undefined}
             className={`h-9 w-9 rounded-full ${
               isSaved
                 ? "bg-white text-primary dark:bg-primary/20"
@@ -554,9 +553,6 @@ function JobsPageContent() {
     page: effectivePage,
     pageSize: JOBS_PER_PAGE,
   })
-  const { data: recommendationsData } = useGetRecommendationsQuery(undefined, {
-    skip: !userId,
-  })
   const { data: applicationsData } = useListApplicationsQuery(undefined, {
     skip: !userId,
   })
@@ -577,6 +573,14 @@ function JobsPageContent() {
       }
     }
   }, [jobsData, initialJobId])
+
+  // Deep link (/jobs?jobId=…): fetch the job directly when it isn't on the current page
+  const { data: linkedJobData } = useGetJobQuery(initialJobId ?? "", {
+    skip: !initialJobId || jobs.some((j) => j.id === initialJobId),
+  })
+  useEffect(() => {
+    if (linkedJobData) setActiveJob(mapApiJob(linkedJobData))
+  }, [linkedJobData])
 
   useEffect(() => {
     if (!applicationsData?.items) return
@@ -660,21 +664,18 @@ function JobsPageContent() {
     setCurrentPage(1)
   }
 
-  // Top recommended jobs
-  const top3Recommended = useMemo(() => {
-    if (recommendationsData?.items?.length) {
-      return recommendationsData.items.slice(0, 4).map(mapApiJob)
-    }
-    return [...jobs]
-      .sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0))
-      .slice(0, 3)
-  }, [jobs, recommendationsData])
-
   const handleToggleSave = async (jobId: string, e?: React.MouseEvent) => {
     e?.stopPropagation()
     const isSaved = savedJobIds.includes(jobId)
 
     if (userId) {
+      // Saving and applying share one record per job (unique userId+jobId), so
+      // saving a job you already applied to would overwrite that status.
+      const existingApplication = applicationsData?.items?.find(
+        (a) => a.jobId === jobId
+      )
+      if (!isSaved && existingApplication) return
+
       try {
         if (isSaved) {
           const existing = applicationsData?.items?.find(
@@ -760,34 +761,21 @@ function JobsPageContent() {
   const workplaces = ["All", "Remote", "Hybrid", "On-site"]
   const jobTypes = ["All", "Full-time", "Contract", "Internship"]
 
-  const countBy = (predicate: (job: Job) => boolean) =>
-    jobs.filter(predicate).length
-
+  // No per-option counts: the list is server-paginated, so counts from the
+  // current page would misrepresent the whole catalogue.
   const categoryOptions = categories.map((category) => ({
     value: category,
     label: category === "All" ? "All Categories" : category,
-    count:
-      category === "All"
-        ? jobs.length
-        : countBy((job) => job.category === category),
   }))
 
   const workplaceOptions = workplaces.map((workplace) => ({
     value: workplace,
     label: workplace === "All" ? "All Locations" : workplace,
-    count:
-      workplace === "All"
-        ? jobs.length
-        : countBy((job) => job.workplaceType === workplace),
   }))
 
   const jobTypeOptions = jobTypes.map((jobType) => ({
     value: jobType,
     label: jobType === "All" ? "All Job Types" : jobType,
-    count:
-      jobType === "All"
-        ? jobs.length
-        : countBy((job) => job.jobType === jobType),
   }))
 
   const resetFilters = () => {
@@ -1005,9 +993,6 @@ function JobsPageContent() {
                       Showing verified positions with direct apply integrations.
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-medium text-muted-foreground">
-                    Updated today
-                  </span>
                 </div>
 
                 {activeFilterCount > 0 && (
@@ -1144,7 +1129,9 @@ function JobsPageContent() {
                     {activeJob.title}
                   </h2>
                   <p className="mt-0.5 text-sm text-muted-foreground">
-                    {activeJob.company} • {activeJob.department}
+                    {[activeJob.company, activeJob.department]
+                      .filter(Boolean)
+                      .join(" • ")}
                   </p>
                 </div>
               </div>
@@ -1154,7 +1141,13 @@ function JobsPageContent() {
                   variant="ghost"
                   size="icon"
                   onClick={() => handleToggleSave(activeJob.id)}
+                  disabled={appliedJobIds.includes(activeJob.id)}
                   aria-label="Save job"
+                  title={
+                    appliedJobIds.includes(activeJob.id)
+                      ? "Already applied"
+                      : undefined
+                  }
                   className="h-9 w-9 rounded-full"
                 >
                   <Bookmark
@@ -1288,16 +1281,18 @@ function JobsPageContent() {
                         ["Salary", activeJob.salary],
                         ["Posted", activeJob.postedDate],
                       ] as const
-                    ).map(([label, value]) => (
-                      <div key={label}>
-                        <span className="block text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                          {label}
-                        </span>
-                        <span className="text-sm font-semibold text-foreground">
-                          {value}
-                        </span>
-                      </div>
-                    ))}
+                    )
+                      .filter(([, value]) => Boolean(value))
+                      .map(([label, value]) => (
+                        <div key={label}>
+                          <span className="block text-xs font-bold tracking-wide text-muted-foreground uppercase">
+                            {label}
+                          </span>
+                          <span className="text-sm font-semibold text-foreground">
+                            {value}
+                          </span>
+                        </div>
+                      ))}
                   </div>
                 </section>
               </div>
@@ -1306,8 +1301,7 @@ function JobsPageContent() {
             {/* Footer — always visible at the bottom of the drawer */}
             <div className="flex shrink-0 items-center justify-between gap-4 border-t bg-background px-6 py-4">
               <span className="text-sm text-muted-foreground">
-                {activeJob.applicantCount} applicants • Posted{" "}
-                {activeJob.postedDate}
+                Posted {activeJob.postedDate}
               </span>
               <Button
                 onClick={() => handleOpenApplyModal(activeJob)}
@@ -1404,11 +1398,6 @@ function JobsPageContent() {
                         </p>
                       </div>
                     </div>
-                    {v.versionName.includes("v2") && (
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-secondary dark:text-emerald-300">
-                        Recommended (95 pts)
-                      </span>
-                    )}
                   </label>
                 ))}
               </div>

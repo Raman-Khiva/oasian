@@ -93,6 +93,7 @@ export type ApiJob = {
   postedAt: string
   createdAt?: string
   matchScore?: number
+  matchReasons?: string[]
 }
 
 export type ApiAnalysis = {
@@ -216,7 +217,7 @@ export function mapApiJob(job: ApiJob): Job {
     category: (job.category as Job["category"]) || "Full Stack",
     tags,
     matchScore: job.matchScore,
-    matchReasons: job.applyUrl ? [`Apply via ${job.source || "listing"}`] : undefined,
+    matchReasons: job.matchReasons,
     postedDate: job.postedAt
       ? new Date(job.postedAt).toLocaleDateString()
       : "Recently",
@@ -226,8 +227,7 @@ export function mapApiJob(job: ApiJob): Job {
     responsibilities: job.responsibilities || [],
     requirements: job.requirements || [],
     benefits: job.benefits || [],
-    department: job.category || "Engineering",
-    applicantCount: 0,
+    department: job.category || "",
     // extended fields consumed by jobs page via cast
     ...( { applyUrl: job.applyUrl || null, source: job.source || null } as any ),
   }

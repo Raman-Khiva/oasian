@@ -1,4 +1,4 @@
-import Groq from "groq-sdk"
+import OpenAI from "openai"
 import { 
   ResumeData, 
   AnalysisFeedback, 
@@ -10,24 +10,24 @@ import {
 import { DUMMY_JOBS } from "./jobs-data"
 import { matchJobsForResume } from "./resume-analyzer"
 
-export const GROQ_RESUME_MODEL = process.env.GROQ_RESUME_MODEL as string
+export const OPENAI_RESUME_MODEL = process.env.OPENAI_RESUME_MODEL as string
 
-let groqInstance: Groq | null = null
+let openaiInstance: OpenAI | null = null
 
-export function getGroqClient(): Groq {
-  const apiKey = process.env.GROQ_API_KEY
+export function getOpenAIClient(): OpenAI {
+  const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     throw new Error(
-      "GROQ_API_KEY is not configured in environment variables. Please add GROQ_API_KEY to your .env file."
+      "OPENAI_API_KEY is not configured in environment variables. Please add OPENAI_API_KEY to your .env file."
     )
   }
-  if (!groqInstance) {
-    groqInstance = new Groq({ apiKey })
+  if (!openaiInstance) {
+    openaiInstance = new OpenAI({ apiKey })
   }
-  return groqInstance
+  return openaiInstance
 }
 
-interface GroqAnalysisRawOutput {
+interface OpenAIAnalysisRawOutput {
   overallScore?: number
   atsScore?: number
   impactScore?: number
@@ -53,13 +53,13 @@ interface GroqAnalysisRawOutput {
 
 /**
  * Extracts structured ResumeData from raw text (e.g. from an uploaded PDF or text file)
- * using Groq SDK and the gpt-oss-120b model.
+ * using the OpenAI SDK.
  */
-export async function extractResumeWithGroq(
+export async function extractResumeWithOpenAI(
   rawText: string,
   fileName?: string
 ): Promise<ResumeData> {
-  const groq = getGroqClient()
+  const openai = getOpenAIClient()
 
   const systemPrompt = `You are a world-class ATS resume parser and data extraction specialist.
 Your mission is to parse the candidate's raw resume text and extract all factual details into clean, typed, structured JSON.
@@ -118,8 +118,8 @@ CRITICAL RULES:
 4. Normalize URLs (LinkedIn, GitHub, Portfolio) and contact info.
 5. Return ONLY valid JSON matching the schema, with no markdown fences or introductory chatter.`
 
-  const completion = await groq.chat.completions.create({
-    model: GROQ_RESUME_MODEL,
+  const completion = await openai.chat.completions.create({
+    model: OPENAI_RESUME_MODEL,
     messages: [
       { role: "system", content: systemPrompt },
       {
@@ -136,8 +136,8 @@ CRITICAL RULES:
   try {
     parsed = JSON.parse(rawContent)
   } catch (err) {
-    console.error("[Groq Extraction] Failed to parse JSON response:", rawContent, err)
-    throw new Error("Invalid JSON received from Groq during resume extraction.")
+    console.error("[OpenAI Extraction] Failed to parse JSON response:", rawContent, err)
+    throw new Error("Invalid JSON received from OpenAI during resume extraction.")
   }
 
   const cleanName = fileName ? fileName.replace(/\.[^/.]+$/, "").trim() : ""
@@ -151,7 +151,7 @@ CRITICAL RULES:
     updatedAt: new Date().toISOString(),
     header: {
       fullName: resolvedName,
-      title: parsed?.header?.title || "Professional",
+      title: parsed?.header?.title || "",
       email: parsed?.header?.email || "",
       phone: parsed?.header?.phone || "",
       location: parsed?.header?.location || "",
@@ -164,8 +164,8 @@ CRITICAL RULES:
     experience: Array.isArray(parsed?.experience)
       ? parsed.experience.map((exp: any, i: number) => ({
           id: exp.id || `exp-${i + 1}`,
-          role: exp.role || "Professional",
-          company: exp.company || "Company",
+          role: exp.role || "",
+          company: exp.company || "",
           location: exp.location || "",
           dates: exp.dates || "",
           current: Boolean(exp.current || exp.dates?.toLowerCase?.()?.includes("present")),
@@ -204,15 +204,15 @@ CRITICAL RULES:
 }
 
 /**
- * Analyzes resume data using Groq SDK with the openai/gpt-oss-120b model.
+ * Analyzes resume data using OpenAI SDK with the configured OpenAI model.
  * Provides live, LLM-powered feedback on ATS parsability, impact metrics,
  * power verbs, keyword density, and actionable rewrite recommendations.
  */
-export async function analyzeResumeWithGroq(
+export async function analyzeResumeWithOpenAI(
   resume: ResumeData,
   rawText?: string
 ): Promise<AnalysisFeedback> {
-  const groq = getGroqClient()
+  const openai = getOpenAIClient()
 
   const systemPrompt = `You are an elite Senior Technical Recruiter and ATS (Applicant Tracking System) Optimization Specialist.
 Your task is to analyze the candidate's resume with extreme precision and provide actionable, rigorous, and constructive feedback.
@@ -309,8 +309,8 @@ You MUST respond with STRICTLY valid JSON matching this schema:
     rawText: rawText ? rawText.slice(0, 8000) : undefined
   }
 
-  const completion = await groq.chat.completions.create({
-    model: GROQ_RESUME_MODEL,
+  const completion = await openai.chat.completions.create({
+    model: OPENAI_RESUME_MODEL,
     messages: [
       { role: "system", content: systemPrompt },
       {
@@ -323,12 +323,12 @@ You MUST respond with STRICTLY valid JSON matching this schema:
   })
 
   const rawContent = completion.choices[0]?.message?.content || "{}"
-  let parsed: GroqAnalysisRawOutput
+  let parsed: OpenAIAnalysisRawOutput
   try {
     parsed = JSON.parse(rawContent)
   } catch (err) {
-    console.error("[Groq Analyzer] Failed to parse JSON response:", rawContent, err)
-    throw new Error("Invalid JSON received from Groq LLM inference.")
+    console.error("[OpenAI Analyzer] Failed to parse JSON response:", rawContent, err)
+    throw new Error("Invalid JSON received from OpenAI LLM inference.")
   }
 
   // Calculate matched job IDs from catalog
@@ -371,7 +371,7 @@ You MUST respond with STRICTLY valid JSON matching this schema:
     missingOrErrors: Array.isArray(parsed.missingOrErrors) ? parsed.missingOrErrors : [],
     improvements: Array.isArray(parsed.improvements)
       ? parsed.improvements.map((imp, idx) => ({
-          id: imp.id || `groq-imp-${idx + 1}`,
+          id: imp.id || `openai-imp-${idx + 1}`,
           section: imp.section || "experience",
           targetId: imp.targetId,
           bulletIndex: imp.bulletIndex,
@@ -394,12 +394,12 @@ You MUST respond with STRICTLY valid JSON matching this schema:
 }
 
 /**
- * Uses Groq GPT-120B to rewrite and optimize the entire resume into a high-scoring ATS version.
+ * Uses OpenAI to rewrite and optimize the entire resume into a high-scoring ATS version.
  */
-export async function optimizeResumeWithGroq(
+export async function optimizeResumeWithOpenAI(
   resume: ResumeData
 ): Promise<{ improvedResume: ResumeData; feedback: AnalysisFeedback }> {
-  const groq = getGroqClient()
+  const openai = getOpenAIClient()
 
   const prompt = `You are an executive resume writer. Take the following resume and rewrite it to achieve a 95+ ATS score.
 Enhance summary, add quantified achievements (metrics, %, latency, scale) to bullets, optimize skill keywords, and ensure full ATS parsability.
@@ -450,8 +450,8 @@ Output STRICTLY valid JSON with structure:
   "certifications": string[]
 }`
 
-  const completion = await groq.chat.completions.create({
-    model: GROQ_RESUME_MODEL,
+  const completion = await openai.chat.completions.create({
+    model: OPENAI_RESUME_MODEL,
     messages: [
       { role: "system", content: prompt },
       { role: "user", content: JSON.stringify(resume) }
@@ -468,7 +468,7 @@ Output STRICTLY valid JSON with structure:
     ...resume,
     id: `resume-v${newVersionNumber}-${Date.now()}`,
     versionNumber: newVersionNumber,
-    versionName: `v${newVersionNumber} - Groq AI Optimized`,
+    versionName: `v${newVersionNumber} - OpenAI Optimized`,
     updatedAt: new Date().toISOString(),
     header: {
       ...resume.header,
@@ -482,7 +482,7 @@ Output STRICTLY valid JSON with structure:
   }
 
   // Re-run analysis on the optimized resume
-  const feedback = await analyzeResumeWithGroq(improvedResume)
+  const feedback = await analyzeResumeWithOpenAI(improvedResume)
 
   return { improvedResume, feedback }
 }
@@ -495,11 +495,11 @@ Output STRICTLY valid JSON with structure:
  * Consistent section order: top info → skills → education → projects →
  * experience → achievements & contributions.
  */
-export async function generateResumeContentWithGroq(
+export async function generateResumeContentWithOpenAI(
   resume: ResumeData,
   rawText?: string
 ): Promise<GeneratedResumeContent> {
-  const groq = getGroqClient()
+  const openai = getOpenAIClient()
 
   const systemPrompt = `You are an expert resume writer and career coach. You receive structured resume data (and possibly the original resume text) and must produce a clean, professional, ATS-friendly resume document as JSON.
 
@@ -537,8 +537,8 @@ JSON schema:
   "hasFormalExperience": boolean
 }`
 
-  const completion = await groq.chat.completions.create({
-    model: GROQ_RESUME_MODEL,
+  const completion = await openai.chat.completions.create({
+    model: OPENAI_RESUME_MODEL,
     messages: [
       { role: "system", content: systemPrompt },
       {
@@ -569,8 +569,8 @@ JSON schema:
   try {
     parsed = JSON.parse(rawContent)
   } catch (err) {
-    console.error("[Groq Resume Generator] Failed to parse JSON response:", rawContent, err)
-    throw new Error("Invalid JSON received from Groq during resume generation.")
+    console.error("[OpenAI Resume Generator] Failed to parse JSON response:", rawContent, err)
+    throw new Error("Invalid JSON received from OpenAI during resume generation.")
   }
 
   const asStringArray = (v: unknown) =>
@@ -579,7 +579,7 @@ JSON schema:
   const experience = Array.isArray(parsed?.experience)
     ? parsed.experience.map((exp: any, i: number) => ({
         id: exp.id || `gen-exp-${i + 1}`,
-        role: exp.role || "Professional",
+        role: exp.role || "",
         company: exp.company || "",
         location: exp.location || "",
         dates: exp.dates || "",
@@ -591,7 +591,7 @@ JSON schema:
   const generated: GeneratedResumeContent = {
     topInfo: {
       fullName: parsed?.topInfo?.fullName || resume.header.fullName || "Candidate",
-      title: parsed?.topInfo?.title || resume.header.title || "Professional",
+      title: parsed?.topInfo?.title || resume.header.title || "",
       email: parsed?.topInfo?.email || resume.header.email || "",
       phone: parsed?.topInfo?.phone || resume.header.phone || "",
       location: parsed?.topInfo?.location || resume.header.location || "",

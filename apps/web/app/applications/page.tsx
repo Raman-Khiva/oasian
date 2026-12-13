@@ -76,9 +76,10 @@ export default function ApplicationsPage() {
                 ? serverApps.map((app) => (
                     <JobListRow
                       key={app.id}
-                      jobId={app.jobId}
-                      title={app.job?.title ?? "Job"}
-                      company={app.job?.company ?? "Company"}
+                      jobId={app.job ? app.jobId : undefined}
+                      title={app.job?.title ?? "Job listing unavailable"}
+                      company={app.job?.company}
+                      companyLogo={app.job?.companyLogo}
                       location={app.job?.location}
                       salary={app.job?.salary}
                       detail={[

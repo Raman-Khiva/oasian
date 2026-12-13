@@ -23,11 +23,27 @@ function SavedJobRow({
   onRemove: (jobId: string) => void
 }) {
   const { data: apiJob, isLoading } = useGetJobQuery(jobId)
-  if (isLoading || !apiJob) {
+  if (isLoading) {
     return (
       <div className="rounded-2xl border border-border bg-white p-5 text-sm text-muted-foreground shadow-xs">
-        {isLoading ? "Loading saved job…" : `Saved job ${jobId}`}
+        Loading saved job…
       </div>
+    )
+  }
+  if (!apiJob) {
+    // The saved listing no longer exists on our API — say so and keep remove actionable
+    return (
+      <JobListRow title="Saved job" detail="Listing details are no longer available">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onRemove(jobId)}
+          aria-label="Remove saved job"
+          className="h-9 w-9 rounded-full text-muted-foreground hover:text-red-600"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </JobListRow>
     )
   }
   const job = mapApiJob(apiJob)
@@ -36,6 +52,7 @@ function SavedJobRow({
       jobId={job.id}
       title={job.title}
       company={job.company}
+      companyLogo={job.companyLogo}
       location={job.location}
       salary={job.salary}
       badges={[job.workplaceType, job.jobType]}
@@ -103,9 +120,10 @@ export default function SavedJobsPage() {
                     return (
                       <JobListRow
                         key={app.id}
-                        jobId={app.jobId}
-                        title={job?.title ?? "Job"}
-                        company={job?.company ?? "Company"}
+                        jobId={job ? app.jobId : undefined}
+                        title={job?.title ?? "Job listing unavailable"}
+                        company={job?.company}
+                        companyLogo={job?.companyLogo}
                         location={job?.location}
                         salary={job?.salary}
                         badges={job ? [job.workplaceType, job.jobType] : []}

@@ -52,32 +52,13 @@ export function Hero() {
                   variant="outline"
                   className="h-12 w-full min-[400px]:w-auto border-border bg-surface px-8 text-foreground hover:bg-secondary"
                 >
-                  Explore 20+ Jobs
+                  Explore Jobs
                 </Button>
               </Link>
             </div>
 
             <div className="mx-auto flex w-fit items-center justify-center gap-4 border-t border-border pt-4 text-sm text-muted-foreground lg:mx-0 lg:justify-start">
-              <div className="flex -space-x-2">
-                {[
-                  "from-[#000] to-[#FFF]",
-                  "from-[#000] to-[#FFF]",
-                  "from-[#000] to-[#FFF]",
-                  "from-[#000] to-[#FFF]",
-                ].map((grad, i) => (
-                  <div
-                    key={i}
-                    className="inline-block h-8 w-8 overflow-hidden rounded-full ring-2 ring-background"
-                  >
-                    <div className={`h-full w-full bg-gradient-to-br ${grad}`} />
-                  </div>
-                ))}
-              </div>
-              <p>
-                Join{" "}
-                <span className="font-semibold text-foreground">10,000+</span>{" "}
-                students waiting
-              </p>
+              <p>Free ATS analysis · Job matching · Resume builder</p>
             </div>
           </div>
 

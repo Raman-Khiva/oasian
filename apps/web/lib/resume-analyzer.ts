@@ -291,26 +291,32 @@ export function analyzeResume(resume: ResumeData): AnalysisFeedback {
       category: "Professional Summary",
       score: 88,
       title: "Strong Professional Positioning",
-      description: "Your summary clearly establishes your engineering discipline, core technologies, and active focus areas.",
+      description: "Your summary includes measurable details, which ATS filters and recruiters weigh positively.",
       highlights: [
-        "Clearly mentions 5+ years of experience",
-        "Highlights key stack: React, Node.js, and cloud architecture",
-        "Demonstrates forward-looking curiosity in AI and Web3"
-      ]
+        (header.summary.split(/(?<=[.!?])\s/)[0] ?? "").trim(),
+        resume.skills.length > 0 ? `Skills mentioned in the resume: ${resume.skills.slice(0, 4).join(", ")}` : "",
+      ].filter(Boolean)
     })
   }
 
-  // Provide Summary Improvement Item
-  improvements.push({
-    id: "imp-summary",
-    section: "summary",
-    title: "Transform Summary with Leadership & Metrics Hook",
-    before: header.summary,
-    after: `Results-driven ${header.title} with 5+ years of production experience architecting high-scale distributed systems and responsive modern web applications. Proven track record reducing system latency by 40% and leading engineering teams across React 19, Next.js, TypeScript, and AWS cloud infrastructure. Passionate about AI-agent workflows and high-impact developer tooling.`,
-    rationale: "Injects authoritative power verbs, quantifies career impact, and matches primary ATS filters for senior engineering roles.",
-    impact: "+14 ATS points, 2.5x higher interview callback rate",
-    applied: false
-  })
+  // Summary improvement: tighten the candidate's own opening sentence (no invented claims)
+  const firstSummarySentence = (header.summary.trim().split(/(?<=[.!?])\s/)[0] ?? "").trim()
+  if (firstSummarySentence) {
+    const after =
+      firstSummarySentence.length > 220 ? `${firstSummarySentence.slice(0, 217)}...` : firstSummarySentence
+    if (after !== header.summary.trim()) {
+      improvements.push({
+        id: "imp-summary",
+        section: "summary",
+        title: "Tighten Summary to a Single High-Impact Lead Sentence",
+        before: header.summary,
+        after,
+        rationale: "Recruiters skim the opening line first. Lead with your strongest sentence, then add one measurable outcome (scale, latency, adoption) if you have it.",
+        impact: "Improves readability and first-screen ATS keyword density.",
+        applied: false
+      })
+    }
+  }
 
   // 3. Evaluate Work Experience & Bullet Points
   let totalBullets = 0
@@ -331,33 +337,30 @@ export function analyzeResume(resume: ResumeData): AnalysisFeedback {
         weakVerbBullets++
       }
 
-      // Generate specific bullet improvements
-      if (bIdx === 0 && exp.id === "exp-1") {
-        improvements.push({
-          id: `imp-exp1-b0`,
-          section: "experience",
-          targetId: exp.id,
-          bulletIndex: 0,
-          title: "Upgrade Microservices Lead Bullet to Quantified Impact",
-          before: bullet,
-          after: "Architected and deployed 12+ fault-tolerant microservices on AWS EKS using Node.js and TypeScript, handling 45,000+ daily peak transactions with 99.98% uptime.",
-          rationale: "Replaces vague statement 'Led the development' with specific technologies, scale, and uptime reliability metrics.",
-          impact: "Demonstrates high-scale system ownership and cloud proficiency.",
-          applied: false
-        })
+      // Bullet improvement derived from the candidate's own wording:
+      // swap a weak opening verb for a strong one (facts unchanged).
+      const weakVerb = weakVerbs.find(wv => lower.startsWith(wv) || lower.includes(wv))
+      const verbUpgrade: Record<string, string> = {
+        "worked with": "Engineered",
+        "responsible for": "Owned",
+        "helped": "Supported",
+        "assisted": "Supported",
+        "managed a team": "Led",
+        "fixed": "Resolved",
+        "built": "Engineered",
       }
-
-      if (bIdx === 1 && exp.id === "exp-2") {
+      if (weakVerb && verbUpgrade[weakVerb]) {
+        const strongVerb = verbUpgrade[weakVerb]
         improvements.push({
-          id: `imp-exp2-b1`,
+          id: `imp-${exp.id}-b${bIdx}`,
           section: "experience",
           targetId: exp.id,
-          bulletIndex: 1,
-          title: "Sharpen Frontend Architecture Bullet",
+          bulletIndex: bIdx,
+          title: `Strengthen Bullet Opening: "${weakVerb}" → "${strongVerb}"`,
           before: bullet,
-          after: "Spearheaded design system implementation with reusable accessible React 18 & TypeScript components, slashing UI sprint cycle times by 35% across 4 squads.",
-          rationale: "Elevates routine collaboration into cross-team design system leadership with measurable sprint acceleration.",
-          impact: "Highlights design-to-code efficiency and team-wide productivity boost.",
+          after: bullet.replace(new RegExp(weakVerb, "i"), strongVerb),
+          rationale: "Replaces a passive opening with a strong action verb. Add a real metric (scale, latency, adoption) if you have one.",
+          impact: "Improves recruiter scanning and ATS power-verb scoring.",
           applied: false
         })
       }

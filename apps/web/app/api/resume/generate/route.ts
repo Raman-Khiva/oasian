@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { generateResumeContentWithGroq, GROQ_RESUME_MODEL } from "@/lib/groq"
+import { generateResumeContentWithOpenAI, OPENAI_RESUME_MODEL } from "@/lib/openai"
 import { ResumeData } from "@/lib/resume-types"
 
 /**
@@ -8,11 +8,11 @@ import { ResumeData } from "@/lib/resume-types"
  */
 export async function POST(req: NextRequest) {
   try {
-    if (!process.env.GROQ_API_KEY) {
+    if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json(
         {
-          error: "GROQ_API_KEY is not configured in the server environment.",
-          details: "Please ensure GROQ_API_KEY is defined in apps/web/.env.local or the host environment"
+          error: "OPENAI_API_KEY is not configured in the server environment.",
+          details: "Please ensure OPENAI_API_KEY is defined in apps/web/.env.local or the host environment"
         },
         { status: 500 }
       )
@@ -29,18 +29,18 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const generatedResume = await generateResumeContentWithGroq(resume, rawText)
+    const generatedResume = await generateResumeContentWithOpenAI(resume, rawText)
 
     return NextResponse.json({
       success: true,
-      model: GROQ_RESUME_MODEL,
+      model: OPENAI_RESUME_MODEL,
       generatedResume
     })
   } catch (error: any) {
-    console.error("[/api/resume/generate POST] Groq generation error:", error)
+    console.error("[/api/resume/generate POST] OpenAI generation error:", error)
     return NextResponse.json(
       {
-        error: "Failed to generate resume content with Groq SDK",
+        error: "Failed to generate resume content with OpenAI SDK",
         details: error?.message || String(error)
       },
       { status: 500 }
