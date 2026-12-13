@@ -8,7 +8,7 @@ import type { GeneratedResumeContent } from "./resume-types"
  */
 
 const PAGE = { width: 210, height: 297 }
-const MARGIN = { top: 14, right: 16, bottom: 15, left: 16 }
+const MARGIN = { top: 12, right: 14, bottom: 12, left: 14 }
 const CONTENT_WIDTH = PAGE.width - MARGIN.left - MARGIN.right
 
 type Rgb = readonly [number, number, number]
@@ -20,7 +20,7 @@ const COLOR: Record<"text" | "muted" | "accent" | "rule", Rgb> = {
   rule: [205, 190, 192],
 }
 
-const LINE = { body: 4.4, bullet: 4.3 }
+const LINE = { body: 4.1, bullet: 4.0 }
 
 /**
  * jsPDF's built-in Helvetica only covers WinAnsi. LLM output often contains
@@ -47,7 +47,10 @@ function shortUrl(url: string, max = 46): string {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
 }
 
-export function buildResumePdf(data: GeneratedResumeContent): jsPDF {
+export function buildResumePdf(
+  data: GeneratedResumeContent,
+  options?: { includeSummary?: boolean }
+): jsPDF {
   const doc = new jsPDF({ unit: "mm", format: "a4" })
   let y = MARGIN.top
 
@@ -78,50 +81,50 @@ export function buildResumePdf(data: GeneratedResumeContent): jsPDF {
   }
 
   const sectionHeading = (title: string) => {
-    ensureSpace(24) // keep the heading with the first lines of its section
-    y += 5.8
-    setFont("bold", 10.5)
-    doc.setCharSpace(0.7)
+    ensureSpace(20) // keep the heading with the first lines of its section
+    y += 5
+    setFont("bold", 10)
+    doc.setCharSpace(0.6)
     doc.setTextColor(COLOR.accent[0], COLOR.accent[1], COLOR.accent[2])
     doc.text(title.toUpperCase(), MARGIN.left, y)
     doc.setCharSpace(0)
-    y += 2.1
+    y += 1.9
     doc.setDrawColor(COLOR.accent[0], COLOR.accent[1], COLOR.accent[2])
-    doc.setLineWidth(0.45)
+    doc.setLineWidth(0.4)
     doc.line(MARGIN.left, y, PAGE.width - MARGIN.right, y)
-    y += 5.4
+    y += 4.6
   }
 
   const entryTitleRow = (title: string, right?: string) => {
-    ensureSpace(6.5)
+    ensureSpace(6)
     const rightText = right ? sanitize(right) : ""
-    const titleSize = 10.5
-    setFont("normal", 9, COLOR.muted)
-    const rightWidth = rightText ? (doc.getStringUnitWidth(rightText) * 9) / 2.835 + 2 : 0
+    const titleSize = 10
+    setFont("normal", 8.5, COLOR.muted)
+    const rightWidth = rightText ? (doc.getStringUnitWidth(rightText) * 8.5) / 2.835 + 2 : 0
     setFont("bold", titleSize)
     const titleMax = CONTENT_WIDTH - rightWidth
     const titleLines = doc.splitTextToSize(sanitize(title), titleMax) as string[]
     titleLines.forEach((line) => {
-      ensureSpace(4.9)
+      ensureSpace(4.5)
       doc.text(line, MARGIN.left, y)
-      y += 4.7
+      y += 4.3
     })
     if (rightText) {
       // right-aligned on the first title line
-      setFont("normal", 9, COLOR.muted)
-      doc.text(rightText, PAGE.width - MARGIN.right, y - 4.7, { align: "right" })
+      setFont("normal", 8.5, COLOR.muted)
+      doc.text(rightText, PAGE.width - MARGIN.right, y - 4.3, { align: "right" })
     }
   }
 
   const subtitle = (value: string) => {
     if (!value) return
-    setFont("normal", 9.5, COLOR.muted)
-    paragraph(value, { lineHeight: 4.2 })
-    y += 0.6
+    setFont("normal", 9, COLOR.muted)
+    paragraph(value, { lineHeight: 4 })
+    y += 0.5
   }
 
   const bulletList = (bullets: string[]) => {
-    setFont("normal", 9.5, COLOR.text)
+    setFont("normal", 9, COLOR.text)
     for (const bullet of bullets) {
       const lines = doc.splitTextToSize(sanitize(bullet), CONTENT_WIDTH - 5) as string[]
       lines.forEach((line, i) => {
@@ -136,40 +139,40 @@ export function buildResumePdf(data: GeneratedResumeContent): jsPDF {
 
   // ── Top info ──────────────────────────────────────────────────────────────
   const { topInfo } = data
-  setFont("bold", 23)
+  setFont("bold", 21.5)
   doc.setCharSpace(-0.2)
   doc.text(sanitize(topInfo.fullName) || "Candidate", MARGIN.left, y)
   doc.setCharSpace(0)
-  y += 7.4
+  y += 6.8
 
   if (topInfo.title) {
-    setFont("normal", 12, COLOR.accent)
-    paragraph(topInfo.title, { lineHeight: 5.2 })
+    setFont("normal", 11.5, COLOR.accent)
+    paragraph(topInfo.title, { lineHeight: 4.9 })
   }
 
   const contactParts = [topInfo.email, topInfo.phone, topInfo.location].filter(Boolean).map(sanitize)
   if (contactParts.length > 0) {
-    setFont("normal", 9, COLOR.muted)
-    paragraph(contactParts.join("   •   "), { lineHeight: 4.2 })
+    setFont("normal", 8.5, COLOR.muted)
+    paragraph(contactParts.join("   •   "), { lineHeight: 4 })
   }
   if (topInfo.links.length > 0) {
-    setFont("normal", 9, COLOR.muted)
+    setFont("normal", 8.5, COLOR.muted)
     paragraph(
       topInfo.links.map((l) => `${sanitize(l.label)}: ${shortUrl(l.url)}`).join("   •   "),
-      { lineHeight: 4.2 },
+      { lineHeight: 4 },
     )
   }
 
-  if (topInfo.summary) {
-    y += 2.6
-    setFont("italic", 9.5, COLOR.text)
+  if (topInfo.summary && options?.includeSummary !== false) {
+    y += 2.2
+    setFont("italic", 9, COLOR.text)
     paragraph(topInfo.summary, { lineHeight: LINE.body })
   }
 
   // ── Skills ────────────────────────────────────────────────────────────────
   if (data.skills.length > 0) {
     sectionHeading("Skills")
-    setFont("normal", 9.5)
+    setFont("normal", 9)
     paragraph(data.skills.map(sanitize).join(", "))
   }
 
@@ -190,12 +193,12 @@ export function buildResumePdf(data: GeneratedResumeContent): jsPDF {
     data.projects.forEach((proj) => {
       entryTitleRow(proj.name)
       if (proj.link) {
-        setFont("normal", 9, COLOR.muted)
-        paragraph(shortUrl(proj.link), { lineHeight: 4.2 })
+        setFont("normal", 8.5, COLOR.muted)
+        paragraph(shortUrl(proj.link), { lineHeight: 4 })
       }
       if (proj.techStack.length > 0) {
-        setFont("italic", 9, COLOR.muted)
-        paragraph(proj.techStack.map(sanitize).join(" · "), { lineHeight: 4.2 })
+        setFont("italic", 8.5, COLOR.muted)
+        paragraph(proj.techStack.map(sanitize).join(" · "), { lineHeight: 4 })
       }
       if (proj.bullets.length > 0) bulletList(proj.bullets)
       y += 2.2
@@ -206,9 +209,9 @@ export function buildResumePdf(data: GeneratedResumeContent): jsPDF {
   if (data.experience.length > 0) {
     sectionHeading("Experience")
     if (!data.hasFormalExperience) {
-      setFont("italic", 9, COLOR.muted)
+      setFont("italic", 8.5, COLOR.muted)
       paragraph("No formal work experience yet - project-based experience template.", {
-        lineHeight: 4.2,
+        lineHeight: 4,
       })
       y += 1
     }
@@ -243,7 +246,12 @@ function document_bullet(doc: jsPDF, x: number, y: number) {
 }
 
 export function downloadResumePdf(data: GeneratedResumeContent) {
-  const doc = buildResumePdf(data)
+  // One-page rule: if the resume overflows, drop the summary first (the LLM is
+  // also instructed to make that decision) and re-render.
+  let doc = buildResumePdf(data)
+  if (doc.getNumberOfPages() > 1 && data.topInfo.summary) {
+    doc = buildResumePdf(data, { includeSummary: false })
+  }
   const name = sanitize(data.topInfo.fullName || "Resume").replace(/[^\w]+/g, "_")
   doc.save(`${name}_Resume.pdf`)
 }

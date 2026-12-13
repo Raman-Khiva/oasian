@@ -513,7 +513,9 @@ STRICT RULES:
 5. Positions of Responsibility: ONLY include roles the resume clearly signals (e.g. club president/lead, class representative, event organiser, open-source maintainer, volunteer lead, team captain). Each item: role, organisation, period if known, and one short line of what was done. If there is no clear signal, return an empty array. Never pad.
 6. Achievements & Contributions: include real certifications, awards, hackathons, publications, open-source or community contributions found in the data. If none exist, leave the array empty (do not pad).
 7. Education details: include GPA, honors, relevant coursework only when present in the data.
-8. Return ONLY valid JSON, no markdown fences or commentary.
+8. EXPERIENCE & PROJECTS ARE THE MOST IMPORTANT SECTIONS: never cut important content from them. Each experience entry and each project must contain BETWEEN 3 AND 4 bullet points, never more than 4. To reach 3, first merge related points; if still short, split a dense bullet into its individual facts (same facts reworded, one fact per bullet) - e.g. "Built X used by Y teams" becomes "Built X" and "Adopted by Y teams". Never invent facts. Only if the source truly cannot support 3 distinct points, keep fewer.
+9. ONE-PAGE BUDGET: the final PDF must fit exactly ONE A4 page. Keep at most 2 experience entries and at most 2 projects (all with 3-4 bullets each), at most 2 education entries with max 2 detail lines, at most 2 positions of responsibility, at most 4 achievements, and summary max 2 sentences. If there is too much necessary content to fit, DROP THE SUMMARY first (set "topInfo.summary" to ""), then shorten education details, achievements and positions of responsibility, then tighten wording. Never drop contact details, education, experience or project entries.
+10. Return ONLY valid JSON, no markdown fences or commentary.
 
 JSON schema:
 {
