@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Autoscaling Flow Preview</title>
+<meta name="claude:search" content="Preview of an animated autoscaling diagram. Five coloured request streams flow into a central core chip with Postgres and Workers tiles, then fan out again, with a status pill cycling Autoscaling, Scaling up and Scaled to 8 nodes. Looks like a minimal infrastructure hero graphic.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fafafa;--card:#fff;--muted:#f1f1f3;--border:#e4e4e7;--fg:#18181b;--mfg:#71717a;--primary:#18181b;--pfg:#fafafa;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0e11;--card:#18181b;--muted:#232328;--border:#2e2e35;--fg:#fafafa;--mfg:#a1a1aa;--primary:#fafafa;--pfg:#18181b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e0e11;--card:#18181b;--muted:#232328;--border:#2e2e35;--fg:#fafafa;--mfg:#a1a1aa;--primary:#fafafa;--pfg:#18181b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+.scroll{max-width:100%;overflow-x:auto}
+.stage{position:relative;width:802px;height:274px;margin:0 auto}
+.stage svg{position:absolute;left:0;top:0;overflow:visible}
+.glow{position:absolute;left:241px;top:-36px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,var(--primary),transparent 68%);opacity:.12;filter:blur(40px)}
+.box{position:absolute;left:265px;top:33.756px;width:272px;height:180px;box-sizing:border-box;padding:10px;border:1px solid color-mix(in srgb,var(--border) 60%,transparent);border-radius:34px;background:color-mix(in srgb,var(--muted) 40%,transparent)}
+.inner{display:flex;gap:6px;padding:6px;height:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:24px;background:var(--muted)}
+.core{position:relative;width:156px;height:144px;border:1px solid var(--border);border-radius:18px;background:var(--card);display:grid;place-items:center;overflow:hidden;box-shadow:0 1px 2px #0001}
+.ring{position:absolute;width:93px;height:93px;border:1px dashed var(--border);border-radius:50%}
+.dot{position:absolute;width:8px;height:8px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--mfg) 25%,transparent);background:var(--muted)}
+.mono{position:absolute;font:8px ui-monospace,monospace;letter-spacing:.08em;color:color-mix(in srgb,var(--mfg) 60%,transparent)}
+.chip{position:relative;width:62px;height:62px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(var(--card),var(--muted));box-shadow:0 0 0 4px color-mix(in srgb,var(--muted) 70%,transparent),0 1px 3px #0002;display:grid;place-items:center}
+.chip svg{width:32px;height:32px;position:static}
+.pins{position:absolute;display:flex;gap:6px}
+.pins i{display:block;border-radius:2px;background:color-mix(in srgb,var(--mfg) 35%,transparent)}
+.side{display:flex;flex-direction:column;gap:6px;width:74px}
+.tile{position:relative;flex:1;border:1px solid var(--border);border-radius:18px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:9px;font-weight:500;color:var(--mfg);box-shadow:0 1px 2px #0001}
+.ic{width:32px;height:32px;border-radius:6px;background:color-mix(in srgb,var(--muted) 80%,transparent);box-shadow:inset 0 0 0 1px var(--border);display:grid;place-items:center}
+.ic svg{position:static;width:16px;height:16px}
+.pill{position:absolute;left:401px;top:243.756px;transform:translate(-50%,-50%);height:28px;padding:0 14px;border-radius:14px;background:var(--primary);color:var(--pfg);font-size:11px;font-weight:600;display:flex;align-items:center;white-space:nowrap;box-shadow:0 4px 10px #0003;transition:opacity .25s}
+.flow{stroke-dasharray:40 300;animation:run 3.2s linear infinite}
+@keyframes run{from{stroke-dashoffset:40}to{stroke-dashoffset:-340}}
+.spin{animation:sp 1s linear infinite;transform-origin:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.flow,.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="scroll"><div class="stage">
+  <div class="glow"></div>
+  <svg width="802" height="274" fill="none">
+    <g stroke="var(--border)" stroke-width="1" stroke-dasharray="2 6">
+      <line x1="276" y1="-200" x2="276" y2="474"/><line x1="526" y1="-200" x2="526" y2="474"/>
+      <line x1="-200" y1="44.756" x2="1002" y2="44.756"/><line x1="-200" y1="202.756" x2="1002" y2="202.756"/>
+    </g>
+    <g stroke-width="0.5" stroke-dasharray="4 4" stroke="var(--mfg)" opacity=".4">
+      <path d="M16 16C56 16 56 74.8 96 74.8L276 74.8"/><path d="M16 69.9C56 69.9 56 99.3 96 99.3L276 99.3"/>
+      <path d="M16 123.8C56 123.8 56 123.8 96 123.8L276 123.8"/><path d="M16 177.6C56 177.6 56 148.2 96 148.2L276 148.2"/>
+      <path d="M16 231.5C56 231.5 56 172.7 96 172.7L276 172.7"/>
+      <path d="M526 74.8L706 74.8C746 74.8 746 16 786 16"/><path d="M526 99.3L706 99.3C746 99.3 746 69.9 786 69.9"/>
+      <path d="M526 123.8L706 123.8C746 123.8 746 123.8 786 123.8"/><path d="M526 148.2L706 148.2C746 148.2 746 177.6 786 177.6"/>
+      <path d="M526 172.7L706 172.7C746 172.7 746 231.5 786 231.5"/>
+    </g>
+    <g stroke-width="1" stroke-linecap="round">
+      <path class="flow" stroke="#10b981" d="M16 16C56 16 56 74.8 96 74.8L276 74.8"/>
+      <path class="flow" stroke="#3b82f6" style="animation-delay:-.6s" d="M16 69.9C56 69.9 56 99.3 96 99.3L276 99.3"/>
+      <path class="flow" stroke="#f97316" style="animation-delay:-1.2s" d="M16 123.8C56 123.8 56 123.8 96 123.8L276 123.8"/>
+      <path class="flow" stroke="#8b5cf6" style="animation-delay:-1.8s" d="M16 177.6C56 177.6 56 148.2 96 148.2L276 148.2"/>
+      <path class="flow" stroke="#f43f5e" style="animation-delay:-2.4s" d="M16 231.5C56 231.5 56 172.7 96 172.7L276 172.7"/>
+      <path class="flow" stroke="#10b981" style="animation-delay:-1.6s" d="M526 74.8L706 74.8C746 74.8 746 16 786 16"/>
+      <path class="flow" stroke="#3b82f6" style="animation-delay:-2.2s" d="M526 99.3L706 99.3C746 99.3 746 69.9 786 69.9"/>
+      <path class="flow" stroke="#f97316" style="animation-delay:-2.8s" d="M526 123.8L706 123.8C746 123.8 746 123.8 786 123.8"/>
+      <path class="flow" stroke="#8b5cf6" style="animation-delay:-.2s" d="M526 148.2L706 148.2C746 148.2 746 177.6 786 177.6"/>
+      <path class="flow" stroke="#f43f5e" style="animation-delay:-.8s" d="M526 172.7L706 172.7C746 172.7 746 231.5 786 231.5"/>
+    </g>
+    <path d="M401 213.756V229.756" stroke="var(--mfg)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/>
+    <g fill="var(--card)" stroke="var(--border)">
+      <rect x="273.5" y="70.3" width="5" height="9" rx="2.5"/><rect x="523.5" y="70.3" width="5" height="9" rx="2.5"/>
+      <rect x="273.5" y="94.8" width="5" height="9" rx="2.5"/><rect x="523.5" y="94.8" width="5" height="9" rx="2.5"/>
+      <rect x="273.5" y="119.3" width="5" height="9" rx="2.5"/><rect x="523.5" y="119.3" width="5" height="9" rx="2.5"/>
+      <rect x="273.5" y="143.7" width="5" height="9" rx="2.5"/><rect x="523.5" y="143.7" width="5" height="9" rx="2.5"/>
+      <rect x="273.5" y="168.2" width="5" height="9" rx="2.5"/><rect x="523.5" y="168.2" width="5" height="9" rx="2.5"/>
+    </g>
+  </svg>
+
+  <div class="box"><div class="inner">
+    <div class="core">
+      <span class="ring"></span>
+      <span class="dot" style="left:10px;top:10px"></span><span class="dot" style="right:10px;top:10px"></span>
+      <span class="dot" style="left:10px;bottom:10px"></span><span class="dot" style="right:10px;bottom:10px"></span>
+      <span class="mono" style="left:24px;right:24px;top:10px;text-align:center">01100010 01100101 01100101</span>
+      <span class="mono" style="left:24px;bottom:8px">CORE 01</span>
+      <span style="position:absolute;right:24px;bottom:8px;display:flex;gap:4px"><b style="width:4px;height:4px;border-radius:50%;background:#10b981"></b><b style="width:4px;height:4px;border-radius:50%;background:#10b981"></b><b style="width:4px;height:4px;border-radius:50%;background:color-mix(in srgb,var(--mfg) 30%,transparent)"></b></span>
+      <div class="chip">
+        <span class="pins" style="right:100%;margin-right:2px;top:50%;transform:translateY(-50%);flex-direction:column"><i style="width:6px;height:2px"></i><i style="width:6px;height:2px"></i><i style="width:6px;height:2px"></i><i style="width:6px;height:2px"></i></span>
+        <span class="pins" style="left:100%;margin-left:2px;top:50%;transform:translateY(-50%);flex-direction:column"><i style="width:6px;height:2px"></i><i style="width:6px;height:2px"></i><i style="width:6px;height:2px"></i><i style="width:6px;height:2px"></i></span>
+        <span class="pins" style="bottom:100%;margin-bottom:2px;left:50%;transform:translateX(-50%)"><i style="width:2px;height:6px"></i><i style="width:2px;height:6px"></i><i style="width:2px;height:6px"></i><i style="width:2px;height:6px"></i></span>
+        <span class="pins" style="top:100%;margin-top:2px;left:50%;transform:translateX(-50%)"><i style="width:2px;height:6px"></i><i style="width:2px;height:6px"></i><i style="width:2px;height:6px"></i><i style="width:2px;height:6px"></i></span>
+        <svg id="coreIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+        <svg id="coreSpin" class="spin" style="display:none;position:absolute;color:var(--primary)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+      </div>
+    </div>
+    <div class="side">
+      <div class="tile"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--mfg)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>Postgres</div>
+      <div class="tile"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="var(--mfg)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>Workers</div>
+    </div>
+  </div></div>
+
+  <div class="pill" id="pill">Autoscaling</div>
+</div></div>
+<script>
+(function(){
+  var states=["Autoscaling","Scaling up","Scaled to 8 nodes"],i=0;
+  var pill=document.getElementById("pill"),icon=document.getElementById("coreIcon"),spin=document.getElementById("coreSpin");
+  setInterval(function(){
+    i=(i+1)%states.length;
+    pill.style.opacity=0;
+    setTimeout(function(){
+      pill.textContent=states[i];
+      var busy=i===1;
+      icon.style.opacity=busy?0:1;
+      spin.style.display=busy?"block":"none";
+      pill.style.opacity=1;
+    },250);
+  },2200);
+})();
+</script>
+</body>
+</html>

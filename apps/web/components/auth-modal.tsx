@@ -127,7 +127,7 @@ export function AuthForm({ initialMode = "sign-in" }: { initialMode?: AuthMode }
           variant="outline"
           disabled={loading !== null}
           onClick={() => handleProvider("google")}
-          className="h-11 w-full gap-2.5 bg-white font-semibold text-foreground shadow-xs hover:bg-secondary"
+          className="h-11 w-full gap-2.5 bg-white font-semibold text-foreground shadow-xs hover:bg-accent"
         >
           <GoogleIcon />
           {loading === "google" ? "Redirecting…" : "Continue with Google"}
@@ -169,7 +169,7 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setMode(null)}
               aria-label="Close"
-              className="absolute top-3 right-3 z-10 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="absolute top-3 right-3 z-10 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>

@@ -83,7 +83,7 @@ function InlineEditPanel({
           type="button"
           onClick={onClose}
           aria-label="Close editor"
-          className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </button>
@@ -801,7 +801,7 @@ export default function ProfilePage() {
       <div className="border-b bg-card dark:bg-card px-4 py-2.5 shadow-xs sm:px-6 lg:px-8 print:hidden">
         <div className="container mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary dark:bg-secondary0/20 dark:text-brand-accent">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary dark:bg-primary/20 dark:text-brand-accent">
               <RefreshCw className="h-3.5 w-3.5" />
             </span>
             <div className="text-muted-foreground">
@@ -811,12 +811,12 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <Button
               variant="outline"
               size="sm"
               onClick={handlePrint}
-              className="h-8 gap-1.5 text-xs border-border bg-background hover:bg-muted"
+              className="h-8 gap-1.5 text-xs border-border bg-background hover:bg-accent"
             >
               <Printer className="h-3.5 w-3.5 text-muted-foreground" />
               Download / Print PDF
@@ -825,14 +825,14 @@ export default function ProfilePage() {
               variant="outline"
               size="sm"
               onClick={handleAnalyzeProfileAsResume}
-              className="h-8 gap-1.5 text-xs border-border bg-secondary/70 text-primary hover:bg-secondary dark:border-primary/30 dark:bg-primary/10 dark:text-brand-accent"
+              className="h-8 gap-1.5 text-xs border-border bg-secondary/70 text-primary hover:bg-accent dark:border-primary/30 dark:bg-primary/10 dark:text-brand-accent"
             >
               AI Resume Score
             </Button>
             <Link href="/resume">
               <Button
                 size="sm"
-                className="h-8 gap-1.5 text-xs bg-primary text-white hover:bg-primary-hover shadow-xs"
+                className="h-8 gap-1.5 text-xs bg-primary text-white hover:bg-primary/85 shadow-xs"
               >
                 <FileText className="h-3.5 w-3.5" />
                 Open Resume Builder
@@ -885,7 +885,7 @@ export default function ProfilePage() {
                         else if (step.actionModal === "skill") openSkillModal()
                         else if (step.actionModal === "personal") openPersonalModal()
                       }}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-semibold text-primary shadow-2xs hover:bg-secondary transition-colors dark:border-primary/40 dark:bg-secondary dark:text-brand-accent"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-semibold text-primary shadow-2xs hover:bg-accent transition-colors dark:border-primary/40 dark:bg-secondary dark:text-brand-accent"
                     >
                       <Plus className="h-3 w-3" />
                       Add {step.name}
@@ -936,7 +936,7 @@ export default function ProfilePage() {
                       <button
                         onClick={openHeaderModal}
                         aria-label="Edit Header"
-                        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors print:hidden"
+                        className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors print:hidden"
                       >
                         <Edit3 className="h-4 w-4" />
                       </button>
@@ -978,7 +978,7 @@ export default function ProfilePage() {
                     variant="outline"
                     size="sm"
                     onClick={openPersonalModal}
-                    className="h-8 gap-1.5 text-xs border-border hover:bg-muted"
+                    className="h-8 gap-1.5 text-xs border-border hover:bg-accent"
                   >
                     <Edit3 className="h-3.5 w-3.5 text-primary" />
                     Edit Contact & Links
@@ -1033,7 +1033,7 @@ export default function ProfilePage() {
                               />
                             </div>
               
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <div className="space-y-1.5">
                                 <label className="text-xs font-semibold">Current City / Location</label>
                                 <input
@@ -1069,7 +1069,7 @@ export default function ProfilePage() {
                               <Button type="button" variant="outline" size="sm" onClick={closeModal}>
                                 Cancel
                               </Button>
-                              <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+                              <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
                                 Save Changes
                               </Button>
                             </div>
@@ -1083,7 +1083,7 @@ export default function ProfilePage() {
                       <InlineEditPanel title="Edit Contact & Work Links" onClose={closeModal}>
               
                           <form onSubmit={handleSavePersonal} className="space-y-4">
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                               <div className="space-y-1.5">
                                 <label className="text-xs font-semibold">Email Address *</label>
                                 <input
@@ -1150,7 +1150,7 @@ export default function ProfilePage() {
                               <Button type="button" variant="outline" size="sm" onClick={closeModal}>
                                 Cancel
                               </Button>
-                              <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+                              <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
                                 Save Links
                               </Button>
                             </div>
@@ -1217,7 +1217,7 @@ export default function ProfilePage() {
     />
   </div>
 
-  <div className="grid grid-cols-2 gap-3">
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div className="space-y-1.5">
       <label className="text-xs font-semibold">Dates / Year Range *</label>
       <input
@@ -1243,7 +1243,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Save Education
     </Button>
   </div>
@@ -1258,7 +1258,7 @@ export default function ProfilePage() {
                     {profile.education.map((edu, idx) => (
                       <div
                         key={edu.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-accent/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1">
                           <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -1285,7 +1285,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openEducationModal(idx)}
                             aria-label="Edit education"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1360,7 +1360,7 @@ export default function ProfilePage() {
     />
   </div>
 
-  <div className="grid grid-cols-2 gap-3">
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div className="space-y-1.5">
       <label className="text-xs font-semibold">Location / Work Mode</label>
       <input
@@ -1397,7 +1397,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Save Job
     </Button>
   </div>
@@ -1412,7 +1412,7 @@ export default function ProfilePage() {
                     {profile.experience.map((job, idx) => (
                       <div
                         key={job.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-accent/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1.5 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1449,7 +1449,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openJobModal(idx)}
                             aria-label="Edit job"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1524,7 +1524,7 @@ export default function ProfilePage() {
     />
   </div>
 
-  <div className="grid grid-cols-2 gap-3">
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div className="space-y-1.5">
       <label className="text-xs font-semibold">Location / Mode</label>
       <input
@@ -1561,7 +1561,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Save Internship
     </Button>
   </div>
@@ -1576,7 +1576,7 @@ export default function ProfilePage() {
                     {profile.internships.map((intern, idx) => (
                       <div
                         key={intern.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-accent/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1.5 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1616,7 +1616,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openInternshipModal(idx)}
                             aria-label="Edit internship"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1680,7 +1680,7 @@ export default function ProfilePage() {
     />
   </div>
 
-  <div className="grid grid-cols-2 gap-3">
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div className="space-y-1.5">
       <label className="text-xs font-semibold">Project Link / GitHub Repo</label>
       <input
@@ -1726,7 +1726,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Save Project
     </Button>
   </div>
@@ -1741,7 +1741,7 @@ export default function ProfilePage() {
                     {profile.projects.map((proj, idx) => (
                       <div
                         key={proj.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-accent/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1.5 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1793,7 +1793,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openProjectModal(idx)}
                             aria-label="Edit project"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1859,7 +1859,7 @@ export default function ProfilePage() {
 
   <div className="space-y-1.5">
     <label className="text-xs font-semibold">Proficiency Level</label>
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {(["Beginner", "Intermediate", "Advanced"] as const).map(lvl => (
         <button
           type="button"
@@ -1868,7 +1868,7 @@ export default function ProfilePage() {
           className={`rounded-lg border px-2 py-1.5 text-xs font-semibold transition-all ${
             skillForm.level === lvl
               ? "border-primary bg-secondary text-primary dark:bg-blue-950/60 dark:text-blue-300 shadow-2xs"
-              : "border-border bg-background text-muted-foreground hover:bg-muted"
+              : "border-border bg-background text-muted-foreground hover:bg-accent"
           }`}
         >
           {lvl}
@@ -1881,7 +1881,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Add Skill
     </Button>
   </div>
@@ -1991,7 +1991,7 @@ export default function ProfilePage() {
     />
   </div>
 
-  <div className="grid grid-cols-2 gap-3">
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <div className="space-y-1.5">
       <label className="text-xs font-semibold">Completion Date / Year</label>
       <input
@@ -2027,7 +2027,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Save Training
     </Button>
   </div>
@@ -2042,7 +2042,7 @@ export default function ProfilePage() {
                     {profile.trainings.map((cert, idx) => (
                       <div
                         key={cert.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-accent/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1 flex-1 pr-4">
                           <div className="flex flex-wrap items-center gap-2">
@@ -2084,7 +2084,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openTrainingModal(idx)}
                             aria-label="Edit training"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -2173,7 +2173,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Save Position
     </Button>
   </div>
@@ -2188,7 +2188,7 @@ export default function ProfilePage() {
                     {profile.responsibilities.map((resp, idx) => (
                       <div
                         key={resp.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-accent/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1 flex-1 pr-4">
                           <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -2206,7 +2206,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openResponsibilityModal(idx)}
                             aria-label="Edit responsibility"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -2372,7 +2372,7 @@ export default function ProfilePage() {
     <Button type="button" variant="outline" size="sm" onClick={closeModal}>
       Cancel
     </Button>
-    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary-hover">
+    <Button type="submit" size="sm" className="bg-primary text-white hover:bg-primary/85">
       Save Accomplishment
     </Button>
   </div>
@@ -2387,7 +2387,7 @@ export default function ProfilePage() {
                     {profile.accomplishments.map((acc, idx) => (
                       <div
                         key={acc.id || idx}
-                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-secondary/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
+                        className="group relative flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-xl p-3 sm:p-4 hover:bg-accent/80 dark:hover:bg-foreground/40 transition-colors border border-transparent hover:border-border/60 dark:hover:border-border"
                       >
                         <div className="space-y-1 flex-1 pr-4">
                           <h3 className="text-sm sm:text-base font-bold text-foreground">
@@ -2405,7 +2405,7 @@ export default function ProfilePage() {
                           <button
                             onClick={() => openAccomplishmentModal(idx)}
                             aria-label="Edit accomplishment"
-                            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                            className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-primary transition-colors"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>

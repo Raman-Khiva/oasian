@@ -102,7 +102,7 @@ export default function SavedJobsPage() {
           {userId && isLoading ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Loading your saved jobs…</p>
           ) : count === 0 ? (
-            <div className="rounded-2xl border border-border bg-white p-12 text-center">
+            <div className="rounded-2xl border border-border bg-white p-6 text-center sm:p-12">
               <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
               <h2 className="mt-3 text-lg font-bold">No saved jobs yet</h2>
               <p className="mt-1 text-sm text-muted-foreground">

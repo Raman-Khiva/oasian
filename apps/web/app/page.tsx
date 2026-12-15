@@ -18,9 +18,9 @@ export default function Page() {
       <main className="flex-1">
         <Hero />
 
-        <section id="features" className="py-20 border-t border-border bg-surface-secondary/40">
+        <section id="features" className="py-14 border-t sm:py-20 border-border bg-surface-secondary/40">
           <div className="container mx-auto px-4 md:px-8">
-            <div className="text-center max-w-3xl mx-auto space-y-3 mb-16">
+            <div className="text-center max-w-3xl mx-auto space-y-3 mb-10 sm:mb-16">
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1 text-xs font-bold text-primary">
                 Next-Gen Career Launchpad
               </div>
@@ -91,8 +91,8 @@ export default function Page() {
               })}
             </div>
 
-            <div className="mt-16 rounded-3xl bg-primary/90 p-8 sm:p-12 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="space-y-2 text-center md:text-left">
+            <div className="-mx-4 mt-12 flex flex-col items-start justify-between gap-6 rounded-none bg-primary/90 p-6 text-white shadow-xl sm:p-12 md:mx-0 md:flex-row md:items-center md:rounded-3xl">
+              <div className="space-y-2 text-left">
                 <h3 className="text-2xl sm:text-3xl font-black">
                   Ready to upgrade your resume and get hired?
                 </h3>
@@ -100,11 +100,11 @@ export default function Page() {
                   Upload your resume in seconds, review your diagnostic score, and explore live tech roles tailored to you. Premium unlock for just ₹99.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+              <div className="flex w-full flex-col gap-3 sm:flex-row md:w-auto md:shrink-0">
                 <Link href="/resume">
                   <Button
                     size="lg"
-                    className="h-12 bg-card text-primary font-bold hover:bg-secondary shadow-md"
+                    className="h-12 w-full bg-card text-primary font-bold hover:bg-accent shadow-md sm:w-auto"
                   >
                     Start Resume Scan
                     <ArrowRight className="ml-2 h-4 w-4" />
@@ -114,12 +114,12 @@ export default function Page() {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="h-12 border-white/40 bg-transparent text-white hover:bg-white/10"
+                    className="h-12 w-full border-white/40 bg-transparent text-white hover:bg-white/10 sm:w-auto"
                   >
                     Browse All Jobs
                   </Button>
                 </Link>
-                <PayButton className="h-12 border-white/40 bg-transparent px-8 font-bold text-white shadow-md hover:bg-white/10" />
+                <PayButton className="h-12 w-full border-white/40 bg-transparent px-8 font-bold text-white shadow-md hover:bg-white/10 sm:w-auto" />
               </div>
             </div>
           </div>

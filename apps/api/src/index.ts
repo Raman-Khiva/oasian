@@ -15,6 +15,7 @@ import {
 import { requireUserId } from "./middleware/auth.js"
 import { analyzeResumeText } from "./lib/resume-analyzer.js"
 import { syncAtsJobsToDatabase, startPeriodicAtsJobSync } from "./lib/ats-job-sync.js"
+import { startPeriodicProviderSync } from "./lib/job-sync.js"
 import {
   GetMeResponse,
   ClerkWebhookBody,
@@ -811,6 +812,7 @@ mongoose
   .then(async () => {
     console.log("DB connected successfully!");
     startPeriodicAtsJobSync()
+    startPeriodicProviderSync()
     try {
       const bootstrapSync = await syncAtsJobsToDatabase({ forceRefresh: true })
       logger.info({ bootstrapSync }, "ATS bootstrap sync completed")

@@ -604,12 +604,12 @@ export default function ResumePage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleImportFromProfile}
-                className="gap-2 bg-card text-foreground/80 hover:bg-secondary border-border"
+                className="gap-2 bg-card text-foreground/80 hover:bg-accent border-border"
               >
                 <FileCheck className="h-4 w-4 text-primary" />
                 Load from Profile
@@ -619,7 +619,7 @@ export default function ResumePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => window.print()}
-                  className="gap-2 bg-card text-foreground/80 hover:bg-secondary border-border"
+                  className="gap-2 bg-card text-foreground/80 hover:bg-accent border-border"
                 >
                   <Printer className="h-4 w-4" />
                   Print Report
@@ -645,7 +645,7 @@ export default function ResumePage() {
               </div>
 
               {/* Mode Switcher */}
-              <div className="flex items-center rounded-lg border border-border bg-secondary p-1 text-xs font-semibold">
+              <div className="flex flex-wrap items-center rounded-lg border border-border bg-secondary p-1 text-xs font-semibold">
                 <button
                   onClick={() => setInputTab("upload")}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-all ${
@@ -692,10 +692,10 @@ export default function ResumePage() {
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`group relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-8 text-center cursor-pointer transition-all ${
+                  className={`group relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center cursor-pointer transition-all sm:p-8 ${
                     isDragging
                       ? "border-primary bg-secondary/80 scale-[1.005]"
-                      : "border-border bg-secondary/50 hover:border-primary/40 hover:bg-secondary/30"
+                      : "border-border bg-secondary/50 hover:border-primary/40 hover:bg-accent/50"
                   }`}
                 >
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary text-primary shadow-sm group-hover:scale-110 transition-transform mb-3">
@@ -727,7 +727,7 @@ export default function ResumePage() {
                   <Button
                     onClick={handleRawTextSubmit}
                     disabled={isScanning || !rawText.trim()}
-                    className="bg-primary hover:bg-primary-hover text-white gap-2 text-xs"
+                    className="bg-primary hover:bg-primary/85 text-white gap-2 text-xs"
                   >
                     Analyze Text
                   </Button>
@@ -740,7 +740,7 @@ export default function ResumePage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <button
                   onClick={() => handleSelectSample("default")}
-                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-secondary/30 transition-all group"
+                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-accent/50 transition-all group"
                 >
                   <span className="text-xs font-bold text-primary uppercase tracking-wider mb-1">Full Stack</span>
                   <span className="text-sm font-semibold text-foreground group-hover:text-primary">Sample: Full Stack Engineer</span>
@@ -749,7 +749,7 @@ export default function ResumePage() {
 
                 <button
                   onClick={() => handleSelectSample("frontend")}
-                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-secondary/30 transition-all group"
+                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-accent/50 transition-all group"
                 >
                   <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider mb-1">Frontend Focus</span>
                   <span className="text-sm font-semibold text-foreground group-hover:text-primary">Sample: Frontend Architect</span>
@@ -758,7 +758,7 @@ export default function ResumePage() {
 
                 <button
                   onClick={() => handleSelectSample("ai")}
-                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-secondary/30 transition-all group"
+                  className="flex flex-col text-left p-4 rounded-xl border border-border hover:border-primary hover:bg-accent/50 transition-all group"
                 >
                   <span className="text-xs font-bold text-primary uppercase tracking-wider mb-1">AI / ML</span>
                   <span className="text-sm font-semibold text-foreground group-hover:text-primary">Sample: AI Systems Engineer</span>
@@ -794,7 +794,7 @@ export default function ResumePage() {
                         triggerScan(currentResume, uploadedFile, rawText || undefined)
                       }
                       disabled={isScanning}
-                      className="text-xs h-8 bg-primary hover:bg-primary-hover text-white gap-1.5"
+                      className="text-xs h-8 bg-primary hover:bg-primary/85 text-white gap-1.5"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${isScanning ? "animate-spin" : ""}`} />
                       {feedback ? "Re-analyze" : "Analyze Now"}
@@ -838,7 +838,7 @@ export default function ResumePage() {
 
           {/* EMPTY STATE BEFORE ANALYSIS: NO RESUME ANALYZED YET */}
           {!feedback && !isScanning && (
-            <section className="rounded-2xl border border-border bg-card p-10 shadow-sm text-center">
+            <section className="rounded-2xl border border-border bg-card p-6 shadow-sm text-center sm:p-10">
               <div className="max-w-xl mx-auto space-y-4">
                 <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-secondary text-primary mx-auto shadow-sm">
                   <FileSearch className="h-8 w-8" />
@@ -887,7 +887,7 @@ export default function ResumePage() {
                 <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
                   <Button
                     onClick={() => fileInputRef.current?.click()}
-                    className="bg-primary hover:bg-primary-hover text-white text-xs h-9 gap-2 font-semibold shadow-sm"
+                    className="bg-primary hover:bg-primary/85 text-white text-xs h-9 gap-2 font-semibold shadow-sm"
                   >
                     <UploadCloud className="h-4 w-4" />
                     Upload Resume File
@@ -895,7 +895,7 @@ export default function ResumePage() {
                   <Button
                     variant="outline"
                     onClick={handleImportFromProfile}
-                    className="text-xs h-9 border-border text-foreground/80 hover:bg-secondary gap-2"
+                    className="text-xs h-9 border-border text-foreground/80 hover:bg-accent gap-2"
                   >
                     <FileCheck className="h-4 w-4 text-primary" />
                     Analyze My Profile
@@ -1051,7 +1051,7 @@ export default function ResumePage() {
                     <Link href="/jobs">
                       <Button
                         size="sm"
-                        className="text-xs h-8 gap-1.5 bg-primary hover:bg-primary-hover text-white"
+                        className="text-xs h-8 gap-1.5 bg-primary hover:bg-primary/85 text-white"
                       >
                         <Briefcase className="h-3.5 w-3.5" />
                         Find Matching Jobs
@@ -1081,7 +1081,7 @@ export default function ResumePage() {
                     <Button
                       size="sm"
                       onClick={handleApplyAllImprovements}
-                      className="bg-primary hover:bg-primary-hover text-white text-xs h-8 gap-1.5 shadow-xs"
+                      className="bg-primary hover:bg-primary/85 text-white text-xs h-8 gap-1.5 shadow-xs"
                     >
                       <Wand2 className="h-3.5 w-3.5" />
                       Apply All AI Improvements
@@ -1119,7 +1119,7 @@ export default function ResumePage() {
                               <Button
                                 size="sm"
                                 onClick={() => handleApplyImprovement(imp)}
-                                className="text-xs h-7 bg-primary hover:bg-primary-hover text-white gap-1"
+                                className="text-xs h-7 bg-primary hover:bg-primary/85 text-white gap-1"
                               >
                                 Apply Fix
                                 <ChevronRight className="h-3 w-3" />
@@ -1329,7 +1329,7 @@ export default function ResumePage() {
                     </div>
 
                     <Link href="/jobs" className="shrink-0">
-                      <Button className="bg-primary hover:bg-primary-hover text-white gap-2 shadow-sm text-xs font-semibold">
+                      <Button className="bg-primary hover:bg-primary/85 text-white gap-2 shadow-sm text-xs font-semibold">
                         <Briefcase className="h-4 w-4" />
                         Browse Matched Jobs
                         <ArrowRight className="h-3.5 w-3.5" />

@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react"
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden bg-background pt-16 pb-14 md:pt-16 lg:pt-14">
+    <section className="relative overflow-hidden bg-background pt-10 pb-12 md:pt-16 lg:pt-14">
       {/* Soft cream glow + maroon corner washes (matches brand art) */}
       <div className="pointer-events-none absolute -left-24 -top-28 h-72 w-72 rounded-full bg-brand-accent/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-primary/10 blur-3xl" />
@@ -13,6 +13,18 @@ export function Hero() {
       <div className="container mx-auto px-4 md:px-8">
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-8">
           <div className="flex flex-col justify-center space-y-8 text-center lg:text-left">
+            {/* Compact illustration above the heading on small screens */}
+            <div className="relative mx-auto -mb-4 aspect-square w-36 min-[420px]:w-44 lg:hidden">
+              <Image
+                src="/hero-illustration.png"
+                alt="Student jumping with graduation cap and briefcase"
+                fill
+                priority
+                className="object-contain"
+                sizes="176px"
+              />
+            </div>
+
             <div className="space-y-4">
               <div className="inline-flex items-center rounded-full border border-border bg-surface px-3 py-1 text-sm font-medium text-foreground shadow-xs">
                 <span className="relative mr-3 flex h-2 w-2">
@@ -50,7 +62,7 @@ export function Hero() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-12 w-full min-[400px]:w-auto border-border bg-surface px-8 text-foreground hover:bg-secondary"
+                  className="h-12 w-full min-[400px]:w-auto border-border bg-surface px-8 text-foreground hover:bg-accent"
                 >
                   Explore Jobs
                 </Button>
@@ -62,7 +74,7 @@ export function Hero() {
             </div>
           </div>
 
-          <div className="relative mx-auto flex w-full max-w-[500px] items-center justify-center lg:max-w-none lg:justify-end">
+          <div className="relative mx-auto hidden w-full max-w-[500px] items-center justify-center lg:flex lg:max-w-none lg:justify-end">
             <div className="absolute top-1/2 left-1/2 -z-10 h-[120%] w-[120%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-accent/10 blur-3xl" />
 
             <div className="relative aspect-square w-full max-w-[600px]">

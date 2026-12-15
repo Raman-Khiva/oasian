@@ -126,7 +126,7 @@ function FilterGroup({
               className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
                 isActive
                   ? "bg-primary font-semibold text-white shadow-xs"
-                  : "text-muted-foreground hover:bg-surface-secondary hover:text-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               }`}
             >
               <span className="flex items-center gap-2">
@@ -230,7 +230,7 @@ function JobsPagination({
       className="flex flex-wrap items-center justify-between gap-3"
     >
       <p className="text-xs text-muted-foreground">{rangeLabel}</p>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={() => onPageChange(currentPage - 1)}
@@ -475,8 +475,8 @@ function JobListingCard({
               isApplied
                 ? "border-emerald-500 text-emerald-600"
                 : isLocked
-                  ? "border-primary text-primary hover:bg-white"
-                  : "bg-primary text-white hover:bg-primary-hover"
+                  ? "border-primary text-primary hover:bg-accent"
+                  : "bg-primary text-white hover:bg-primary/85"
             }`}
           >
             {isApplied ? (
@@ -854,7 +854,7 @@ function JobsPageContent() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 text-xs text-primary hover:bg-white"
+                    className="h-8 text-xs text-primary hover:bg-accent"
                   >
                     Edit
                   </Button>
@@ -1065,7 +1065,7 @@ function JobsPageContent() {
                 />
 
                 {displayedJobs.length === 0 ? (
-                  <div className="rounded-2xl border border-border bg-white p-12 text-center">
+                  <div className="rounded-2xl border border-border bg-white p-6 text-center sm:p-12">
                     <Briefcase className="mx-auto h-12 w-12 text-muted-foreground" />
                     <h3 className="mt-3 text-lg font-bold">
                       No jobs match your search
@@ -1116,8 +1116,8 @@ function JobsPageContent() {
         <div className="fixed inset-0 z-50 flex animate-in justify-end bg-black/50 backdrop-blur-xs duration-200 fade-in">
           <div className="flex h-full w-full max-w-2xl animate-in flex-col border-l border-border bg-background duration-300 slide-in-from-right">
             {/* Drawer Header */}
-            <div className="flex shrink-0 items-start justify-between border-b px-6 pt-6 pb-4">
-              <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-start justify-between gap-2 border-b px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
+              <div className="flex min-w-0 items-center gap-3">
                 <CompanyLogo
                   company={activeJob.company}
                   companyLogo={activeJob.companyLogo}
@@ -1125,7 +1125,7 @@ function JobsPageContent() {
                   className="h-14 w-14 rounded-2xl text-xl"
                 />
                 <div>
-                  <h2 className="text-2xl font-bold tracking-tight">
+                  <h2 className="text-xl font-bold tracking-tight break-words sm:text-2xl">
                     {activeJob.title}
                   </h2>
                   <p className="mt-0.5 text-sm text-muted-foreground">
@@ -1167,9 +1167,9 @@ function JobsPageContent() {
             </div>
 
             {/* Scrollable body (header/footer stay fixed) */}
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
               {/* Quick Metrics Bar */}
-              <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/30 p-4">
+              <div className="grid grid-cols-1 gap-3 rounded-xl bg-muted/30 p-4 sm:grid-cols-3">
                 <div>
                   <span className="block text-xs font-bold text-muted-foreground uppercase">
                     Salary
@@ -1268,7 +1268,7 @@ function JobsPageContent() {
                   <h3 className="mb-3 text-lg font-bold text-foreground">
                     About {activeJob.company}
                   </h3>
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-muted/30 p-4">
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-xl bg-muted/30 p-4 sm:grid-cols-2">
                     {(
                       [
                         ["Team / Department", activeJob.department],
@@ -1299,7 +1299,7 @@ function JobsPageContent() {
             </div>
 
             {/* Footer — always visible at the bottom of the drawer */}
-            <div className="flex shrink-0 items-center justify-between gap-4 border-t bg-background px-6 py-4">
+            <div className="flex shrink-0 flex-col-reverse items-stretch gap-3 border-t bg-background px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <span className="text-sm text-muted-foreground">
                 Posted {activeJob.postedDate}
               </span>
@@ -1314,8 +1314,8 @@ function JobsPageContent() {
                 className={
                   isLockedForUser(activeJob) &&
                   !appliedJobIds.includes(activeJob.id)
-                    ? "h-11 gap-1.5 border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-white"
-                    : "h-11 gap-1.5 bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+                    ? "h-11 gap-1.5 border border-primary bg-white px-5 text-sm font-semibold text-primary hover:bg-accent"
+                    : "h-11 gap-1.5 bg-primary px-5 text-sm font-semibold text-white hover:bg-primary/85"
                 }
               >
                 {appliedJobIds.includes(activeJob.id) ? (
@@ -1378,7 +1378,7 @@ function JobsPageContent() {
                     className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 text-xs transition-all ${
                       selectedResumeVersion === v.versionName
                         ? "border-primary bg-white/70 dark:bg-primary/10"
-                        : "hover:bg-muted/50"
+                        : "hover:bg-accent/50"
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
@@ -1439,7 +1439,7 @@ function JobsPageContent() {
               </Button>
               <Button
                 onClick={handleConfirmApply}
-                className="gap-1.5 bg-primary text-white hover:bg-primary-hover"
+                className="gap-1.5 bg-primary text-white hover:bg-primary/85"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 Submit Application

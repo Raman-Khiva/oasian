@@ -205,7 +205,7 @@ export function ProfilePrompt() {
                 <Button
                   type="submit"
                   disabled={savingName || !fullNameInput.trim()}
-                  className="w-full bg-primary hover:bg-primary-hover text-white font-semibold text-sm h-10 shadow-sm"
+                  className="w-full bg-primary hover:bg-primary/85 text-white font-semibold text-sm h-10 shadow-sm"
                 >
                   {savingName ? "Saving name..." : "Save & Continue"}
                 </Button>
@@ -223,7 +223,7 @@ export function ProfilePrompt() {
             <button
               onClick={handleSkipCompletion}
               aria-label="Skip for now"
-              className="absolute top-4 right-4 rounded-lg p-1.5 text-accent-muted hover:bg-secondary hover:text-muted-foreground transition-colors"
+              className="absolute top-4 right-4 rounded-lg p-1.5 text-accent-muted hover:bg-accent hover:text-muted-foreground transition-colors"
             >
               <X className="h-4 w-4" />
             </button>
@@ -277,7 +277,7 @@ export function ProfilePrompt() {
             <div className="mt-6 flex flex-col sm:flex-row items-center gap-2">
               <Button
                 onClick={handleGoToProfile}
-                className="w-full sm:flex-1 bg-primary hover:bg-primary-hover text-white font-semibold text-xs h-9 gap-1.5 shadow-sm"
+                className="w-full sm:flex-1 bg-primary hover:bg-primary/85 text-white font-semibold text-xs h-9 gap-1.5 shadow-sm"
               >
                 Complete Profile Now
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -285,7 +285,7 @@ export function ProfilePrompt() {
               <Button
                 variant="outline"
                 onClick={handleSkipCompletion}
-                className="w-full sm:w-auto text-xs h-9 border-border text-muted-foreground hover:bg-secondary"
+                className="w-full sm:w-auto text-xs h-9 border-border text-muted-foreground hover:bg-accent"
               >
                 Skip for now
               </Button>

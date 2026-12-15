@@ -53,7 +53,7 @@ function UserMenu() {
                 key={link.href}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
               >
                 <link.icon className="h-4 w-4 text-primary" />
                 {link.name}
@@ -66,7 +66,7 @@ function UserMenu() {
                 await clerk.signOut()
                 router.push("/")
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-secondary"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-accent"
             >
               <LogOut className="h-4 w-4" />
               Sign out
@@ -135,7 +135,7 @@ export function Navbar() {
                   className={`relative flex items-center gap-2 rounded-lg px-3.5 py-2 transition-all ${
                     isActive
                       ? "bg-white text-black font-semibold"
-                      : "text-white hover:bg-secondary hover:text-foreground"
+                      : "text-white hover:bg-accent hover:text-foreground"
                   }`}
                 >
                   <Icon
@@ -165,14 +165,14 @@ export function Navbar() {
               variant="ghost"
               size="sm"
               onClick={() => openAuth("sign-in")}
-              className="font-semibold text-white -foreground hover:text-foreground"
+              className="font-semibold text-white hover:bg-white/10 hover:text-white"
             >
               Sign In
             </Button>
             <Button
               size="sm"
               onClick={() => openAuth("sign-up")}
-              className="bg-white text-black hover:bg-primary-hover shadow-sm font-semibold"
+              className="bg-white text-black hover:bg-white/90 shadow-sm font-semibold"
             >
               Sign Up
             </Button>
@@ -192,7 +192,7 @@ export function Navbar() {
           <Link href="/resume">
             <Button
               size="sm"
-              className="bg-primary text-primary-foreground hover:bg-primary-hover h-8 px-3 text-xs"
+              className="bg-primary text-primary-foreground hover:bg-primary/85 h-8 px-3 text-xs"
             >
               Analyze
             </Button>
@@ -202,7 +202,7 @@ export function Navbar() {
             size="icon"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle menu"
-            className="h-9 w-9"
+            className="h-9 w-9 text-white hover:bg-white/10 hover:text-white"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
@@ -223,7 +223,7 @@ export function Navbar() {
                   className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium ${
                     isActive
                       ? "bg-secondary text-primary font-semibold"
-                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -238,7 +238,7 @@ export function Navbar() {
           <div className="mt-4 pt-4 border-t border-border flex flex-col gap-2">
             <PayButton
               compact
-              className="w-full justify-center bg-primary text-primary-foreground hover:bg-primary-hover"
+              className="w-full justify-center bg-primary text-primary-foreground hover:bg-primary/85"
             />
             <Show when="signed-out">
               <Button
@@ -252,7 +252,7 @@ export function Navbar() {
                 Sign In
               </Button>
               <Button
-                className="w-full justify-center bg-primary text-primary-foreground hover:bg-primary-hover"
+                className="w-full justify-center bg-primary text-primary-foreground hover:bg-primary/85"
                 onClick={() => {
                   setMobileMenuOpen(false)
                   openAuth("sign-up")

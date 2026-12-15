@@ -72,7 +72,7 @@ export function PayButton({
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
 
   const buttonClass =
-    className ?? "h-12 bg-primary px-8 font-bold text-white shadow-lg hover:bg-primary-hover"
+    className ?? "h-12 bg-primary px-8 font-bold text-white shadow-lg hover:bg-primary/85"
 
   // Payment needs a signed-in user (order is tied to their account).
   // Gate on Clerk's sign-in state — the Redux Mongo userId can lag/fail to
